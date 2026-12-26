@@ -1,4 +1,7 @@
 using System.IO;
+using System.Linq;
+using MakeupSort.Core;
+using MakeupSort.LevelTools;
 using MakeupSort.Runtime;
 using UnityEditor;
 using UnityEditor.Build;
@@ -13,13 +16,16 @@ using UnityEngine.UI;
 namespace MakeupSort.Editor
 {
     /// <summary>
-    /// 里程碑 1：锁定工程设置、预留目录，并导出可启动的空场景包。
+    /// 锁定工程设置，搭建启动场景和随包关卡目录，并导出模拟器包。
     /// </summary>
-    public static class Milestone1ProjectSetup
+    public static class ProjectSetup
     {
         const string BootScenePath = "Assets/MakeupSort/Scenes/Boot.unity";
+        const string CatalogPath = "Assets/MakeupSort/Config/LevelCatalog.asset";
+        const string ShadeTablePath = "Assets/MakeupSort/Config/shade_table.json";
         const string BundleId = "com.makeupsort.beautypuzzle";
 
+        /// <summary>从头重建设置、关卡目录和启动场景。会覆盖 Boot 场景里的手工改动。</summary>
         public static void Apply()
         {
             EnsureFolders();
@@ -30,12 +36,14 @@ namespace MakeupSort.Editor
                 new EditorBuildSettingsScene(BootScenePath, true)
             };
             AssetDatabase.SaveAssets();
-            Debug.Log("Milestone 1 project settings applied.");
+            Debug.Log("Project setup applied.");
         }
 
+        /// <summary>用当前场景导出模拟器包。关卡审核不通过会抛异常，不会继续出包。</summary>
         public static void BuildIosSimulator()
         {
-            Apply();
+            LevelLibrary.ValidateAll();
+            ApplyPlayerSettings();
 
             var output = Path.GetFullPath("Builds/iOS-Simulator");
             if (Directory.Exists(output))
@@ -122,6 +130,23 @@ namespace MakeupSort.Editor
             EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.iOS, BuildTarget.iOS);
         }
 
+        static LevelCatalog CreateCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<LevelCatalog>();
+                AssetDatabase.CreateAsset(catalog, CatalogPath);
+            }
+
+            catalog.SetSources(
+                AssetDatabase.LoadAssetAtPath<TextAsset>(ShadeTablePath),
+                LevelCurve.All.Select(spec => AssetDatabase.LoadAssetAtPath<TextAsset>(LevelLibrary.GetLevelPath(spec.LevelId))).ToArray());
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssetIfDirty(catalog);
+            return catalog;
+        }
+
         static void CreateBootScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -146,25 +171,17 @@ namespace MakeupSort.Editor
             var safeObject = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
             safeObject.transform.SetParent(canvasObject.transform, false);
 
-            var titleObject = new GameObject("Title", typeof(RectTransform), typeof(Text));
-            titleObject.transform.SetParent(safeObject.transform, false);
-            var titleRect = titleObject.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0.08f, 0.45f);
-            titleRect.anchorMax = new Vector2(0.92f, 0.58f);
-            titleRect.offsetMin = Vector2.zero;
-            titleRect.offsetMax = Vector2.zero;
-            var title = titleObject.GetComponent<Text>();
-            title.text = "Makeup Sort: Beauty Puzzle";
-            title.alignment = TextAnchor.MiddleCenter;
-            title.color = new Color(0.1725f, 0.1725f, 0.1725f, 1f);
-            title.fontSize = 28;
-            title.horizontalOverflow = HorizontalWrapMode.Wrap;
-            title.verticalOverflow = VerticalWrapMode.Overflow;
-            title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (title.font == null)
-            {
-                title.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            }
+            var pageObject = new GameObject("LevelPage", typeof(RectTransform));
+            pageObject.transform.SetParent(safeObject.transform, false);
+            var pageRect = (RectTransform)pageObject.transform;
+            pageRect.anchorMin = Vector2.zero;
+            pageRect.anchorMax = Vector2.one;
+            pageRect.offsetMin = Vector2.zero;
+            pageRect.offsetMax = Vector2.zero;
+            var page = new SerializedObject(pageObject.AddComponent<LevelPage>());
+            // 必须在新建场景之后加载：NewScene 会卸载此前没有被引用的资源。
+            page.FindProperty("catalog").objectReferenceValue = CreateCatalog();
+            page.ApplyModifiedPropertiesWithoutUndo();
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 

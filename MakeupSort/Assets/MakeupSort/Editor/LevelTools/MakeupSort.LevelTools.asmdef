@@ -2,7 +2,8 @@
     "name": "MakeupSort.LevelTools",
     "rootNamespace": "MakeupSort.LevelTools",
     "references": [
-        "MakeupSort.Core"
+        "MakeupSort.Core",
+        "MakeupSort.Runtime"
     ],
     "includePlatforms": [
         "Editor"
