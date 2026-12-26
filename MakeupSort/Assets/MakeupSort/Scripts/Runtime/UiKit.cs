@@ -12,8 +12,13 @@ namespace MakeupSort.Runtime
         public static readonly Color TextPrimary = Hex(0x2C2C2C);
         public static readonly Color TextOnAccent = Hex(0xFFFFFF);
         public static readonly Color Accent = Hex(0xB76E79);
-        public static readonly Color AccentWeak = WithAlpha(Accent, 0.4f);
+
+        // Design.md 建议 40%，叠在珍珠白盒沿上看不出来，提到 70%。
+        public static readonly Color AccentWeak = WithAlpha(Accent, 0.7f);
+
         public static readonly Color Champagne = Hex(0xD4AF77);
+        public static readonly Color Sparkle = Hex(0xFFF1D6);
+        public static readonly Color Warn = Hex(0xE7A0A8);
         public static readonly Color Veil = WithAlpha(TextPrimary, 0.28f);
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
@@ -21,7 +26,7 @@ namespace MakeupSort.Runtime
         static Color WithAlpha(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
     }
 
-    /// <summary>灰盒界面的搭建函数。只有按钮和显式指定的底板接收点击。</summary>
+    /// <summary>关卡页界面的搭建函数。只有按钮和显式指定的底板接收点击。</summary>
     static class UiKit
     {
         public static RectTransform AddRect(Transform parent, string name)
@@ -31,18 +36,19 @@ namespace MakeupSort.Runtime
             return rect;
         }
 
-        public static Image AddImage(Transform parent, string name, Color color, bool blocksTaps = false)
+        public static Image AddImage(Transform parent, string name, Color color, Sprite sprite = null, bool blocksTaps = false)
         {
             var image = AddRect(parent, name).gameObject.AddComponent<Image>();
             image.color = color;
+            image.sprite = sprite;
             image.raycastTarget = blocksTaps;
             return image;
         }
 
-        public static Text AddText(Transform parent, string name, int size, Color color)
+        public static Text AddText(Transform parent, string name, Font font, int size, Color color)
         {
             var text = AddRect(parent, name).gameObject.AddComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = font;
             text.fontSize = size;
             text.color = color;
             text.alignment = TextAnchor.MiddleCenter;
@@ -51,13 +57,14 @@ namespace MakeupSort.Runtime
             return text;
         }
 
-        public static Button AddButton(Transform parent, string name, Color color, Color textColor, UnityAction onClick, out Text label)
+        public static Button AddButton(Transform parent, string name, GameSkin skin, Color color, Color textColor, UnityAction onClick, out Text label)
         {
-            var image = AddImage(parent, name, color, true);
+            var image = AddImage(parent, name, color, skin.rounded, true);
+            image.type = Image.Type.Sliced;
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(onClick);
-            label = AddText(image.transform, "Label", 17, textColor);
+            label = AddText(image.transform, "Label", skin.bodyFont, 17, textColor);
             Stretch(label.rectTransform);
             return button;
         }

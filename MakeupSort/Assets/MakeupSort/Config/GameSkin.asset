@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a59cb2519c48467e9e1523f8e7ccc07, type: 3}
+  m_Name: GameSkin
+  m_EditorClassIdentifier: MakeupSort.Runtime::MakeupSort.Runtime.GameSkin
+  lipsticks:
+  - patternId: pattern_heart
+    sprite: {fileID: 21300000, guid: 2ded6d5db3470491382339406db9a6b0, type: 3}
+  - patternId: pattern_bar
+    sprite: {fileID: 21300000, guid: b147a6d75b39a4dd7815d1eaa2ab5d52, type: 3}
+  - patternId: pattern_dot
+    sprite: {fileID: 21300000, guid: 4ec4c1a9b15cb47dc9a993955b60f5cb, type: 3}
+  - patternId: pattern_triangle
+    sprite: {fileID: 21300000, guid: d833812b5591c43198257a0403c9a3f5, type: 3}
+  - patternId: pattern_diamond
+    sprite: {fileID: 21300000, guid: dcd21eb7daf134466b22dd46f1e689bc, type: 3}
+  - patternId: pattern_square
+    sprite: {fileID: 21300000, guid: a9c70f567a93c4ef2a20520f13df5852, type: 3}
+  - patternId: pattern_double_line
+    sprite: {fileID: 21300000, guid: e6ac36206bec64cfc85541cbd343828e, type: 3}
+  - patternId: pattern_star
+    sprite: {fileID: 21300000, guid: 52e2db3a724e7497a9e1371d5242c035, type: 3}
+  lipstickMask: {fileID: 21300000, guid: d678aaa1f9e0f46e3b30feff1ba5b7f4, type: 3}
+  itemShadow: {fileID: 21300000, guid: 3357f9040b78e4174a0c95745fdc50f0, type: 3}
+  boxBack: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
+  boxFront: {fileID: 21300000, guid: 6b0c5bebd005b4ca39c53b0ac737cc19, type: 3}
+  boxRing: {fileID: 21300000, guid: 55e312614908a461a9e0950d00d3b970, type: 3}
+  boxGlow: {fileID: 21300000, guid: e967af29ae9e64945920346f774da603, type: 3}
+  sweep: {fileID: 21300000, guid: 2cca69c1caeaa4cfc86dcf98c9c405f6, type: 3}
+  sparkle: {fileID: 21300000, guid: 2e5c0d0d735154133903214212ba6893, type: 3}
+  rounded: {fileID: 21300000, guid: 4d087a10f7a8847679ffb52609b5b444, type: 3}
+  bodyFont: {fileID: 12800000, guid: cc6e60079e62f4230860268c58637683, type: 3}
+  titleFont: {fileID: 12800000, guid: 616e22ad41c1943b2a7b2c1438cd4ad0, type: 3}
+  pickup: {fileID: 8300000, guid: e20391e56ced64570b3d4618f411c136, type: 3}
+  land: {fileID: 8300000, guid: 1160964ada6744c9ab4bd55a228c581a, type: 3}
+  boxComplete: {fileID: 8300000, guid: 91eb5e24279e2436d89bec812d010aa3, type: 3}
+  reject: {fileID: 8300000, guid: 17f3c6ad63966498e9a7a2c6db1db369, type: 3}
+  levelComplete: {fileID: 8300000, guid: a5f20ca2a94b848a489d43084af1f2fc, type: 3}

@@ -23,6 +23,13 @@ namespace MakeupSort.Editor
         const string BootScenePath = "Assets/MakeupSort/Scenes/Boot.unity";
         const string CatalogPath = "Assets/MakeupSort/Config/LevelCatalog.asset";
         const string ShadeTablePath = "Assets/MakeupSort/Config/shade_table.json";
+        const string SkinPath = "Assets/MakeupSort/Config/GameSkin.asset";
+        const string ArtFolder = "Assets/MakeupSort/Art";
+        const string FontFolder = "Assets/MakeupSort/Fonts";
+        const string AudioFolder = "Assets/MakeupSort/Audio";
+
+        // 与 tools/placeholder-assets/generate.py 的 SCALE 对应：画布 1 pt 等于贴图 3 像素。
+        const float ArtPixelsPerPoint = 3f;
         const string BundleId = "com.makeupsort.beautypuzzle";
 
         /// <summary>从头重建设置、关卡目录和启动场景。会覆盖 Boot 场景里的手工改动。</summary>
@@ -30,6 +37,8 @@ namespace MakeupSort.Editor
         {
             EnsureFolders();
             ApplyPlayerSettings();
+            ApplyLowLatencyAudio();
+            ImportArtAndAudio();
             CreateBootScene();
             EditorBuildSettings.scenes = new[]
             {
@@ -147,6 +156,103 @@ namespace MakeupSort.Editor
             return catalog;
         }
 
+        /// <summary>默认缓冲会让落入声明显晚于画面，改用 Best Latency 对应的 256 采样。</summary>
+        static void ApplyLowLatencyAudio()
+        {
+            var audio = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
+            audio.FindProperty("m_DSPBufferSize").intValue = 256;
+            audio.FindProperty("m_RequestedDSPBufferSize").intValue = 256;
+            audio.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void ImportArtAndAudio()
+        {
+            AssetDatabase.Refresh();
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ArtFolder }))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100f * ArtPixelsPerPoint;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.spriteBorder = GetBorder(Path.GetFileNameWithoutExtension(importer.assetPath)) * ArtPixelsPerPoint;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }))
+            {
+                var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                var settings = importer.defaultSampleSettings;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = AudioCompressionFormat.PCM;
+                settings.preloadAudioData = true;
+                importer.defaultSampleSettings = settings;
+                importer.SaveAndReimport();
+            }
+        }
+
+        /// <summary>九宫格边距，单位 pt。盒子贴图含 12 pt 外边和 14 pt 圆角。</summary>
+        static Vector4 GetBorder(string artName)
+        {
+            if (artName.StartsWith("box_"))
+            {
+                return Vector4.one * 30f;
+            }
+
+            return artName == "rounded" ? Vector4.one * 17f : Vector4.zero;
+        }
+
+        static Sprite LoadArt(string name) => LoadRequired<Sprite>($"{ArtFolder}/{name}.png");
+
+        static AudioClip LoadAudio(string name) => LoadRequired<AudioClip>($"{AudioFolder}/{name}.wav");
+
+        static T LoadRequired<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset != null ? asset : throw new FileNotFoundException($"缺少资源 {path}。贴图和音频由 tools/placeholder-assets/generate.py 导出。");
+        }
+
+        static GameSkin CreateSkin()
+        {
+            var skin = AssetDatabase.LoadAssetAtPath<GameSkin>(SkinPath);
+            if (skin == null)
+            {
+                skin = ScriptableObject.CreateInstance<GameSkin>();
+                AssetDatabase.CreateAsset(skin, SkinPath);
+            }
+
+            skin.lipsticks = LevelLibrary.LoadShadeTable().Shades.Select(shade => new GameSkin.Lipstick
+            {
+                patternId = shade.PatternId,
+                sprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_"))
+            }).ToArray();
+            skin.lipstickMask = LoadArt("lipstick_mask");
+            skin.itemShadow = LoadArt("item_shadow");
+            skin.boxBack = LoadArt("box_back");
+            skin.boxFront = LoadArt("box_front");
+            skin.boxRing = LoadArt("box_ring");
+            skin.boxGlow = LoadArt("box_glow");
+            skin.sweep = LoadArt("sweep");
+            skin.sparkle = LoadArt("sparkle");
+            skin.rounded = LoadArt("rounded");
+            skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");
+            skin.titleFont = LoadRequired<Font>($"{FontFolder}/Montserrat-SemiBold.ttf");
+            skin.pickup = LoadAudio("pickup");
+            skin.land = LoadAudio("land");
+            skin.boxComplete = LoadAudio("box_complete");
+            skin.reject = LoadAudio("reject");
+            skin.levelComplete = LoadAudio("level_complete");
+            EditorUtility.SetDirty(skin);
+            AssetDatabase.SaveAssetIfDirty(skin);
+            return skin;
+        }
+
         static void CreateBootScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -168,6 +274,15 @@ namespace MakeupSort.Editor
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
+            var background = new GameObject("Background", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+            background.transform.SetParent(canvasObject.transform, false);
+            var backgroundImage = background.GetComponent<Image>();
+            backgroundImage.sprite = LoadArt("background");
+            backgroundImage.raycastTarget = false;
+            var fitter = background.GetComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = backgroundImage.sprite.rect.width / backgroundImage.sprite.rect.height;
+
             var safeObject = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
             safeObject.transform.SetParent(canvasObject.transform, false);
 
@@ -181,6 +296,7 @@ namespace MakeupSort.Editor
             var page = new SerializedObject(pageObject.AddComponent<LevelPage>());
             // 必须在新建场景之后加载：NewScene 会卸载此前没有被引用的资源。
             page.FindProperty("catalog").objectReferenceValue = CreateCatalog();
+            page.FindProperty("skin").objectReferenceValue = CreateSkin();
             page.ApplyModifiedPropertiesWithoutUndo();
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

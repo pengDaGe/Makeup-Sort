@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace MakeupSort.Runtime
+namespace MakeupSort.LevelTools
 {
     /// <summary>
-    /// 8 个色号图案的占位形状，关卡页灰盒和编辑器预览共用。正式切图入库后由美术资源替换。
+    /// 编辑器预览用的 8 个图案示意形状。游戏内的图案画在口红切图上，不使用这里。
     /// </summary>
     public static class PatternShapes
     {

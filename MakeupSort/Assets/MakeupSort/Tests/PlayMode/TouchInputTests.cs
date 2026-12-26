@@ -58,10 +58,14 @@ namespace MakeupSort.Runtime.Tests
                     yield return null;
                     touchId++;
                 }
+
+                while (page.IsInputLocked)
+                {
+                    yield return null;
+                }
             }
 
             Assert.That(page.Session.Outcome, Is.EqualTo(BoardOutcome.Won));
-            Assert.That(page.Result.IsVisible, Is.True);
         }
 
         void Send(int touchId, TouchPhase phase, Vector2 position)

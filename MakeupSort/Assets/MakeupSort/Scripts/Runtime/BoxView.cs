@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using MakeupSort.Core;
@@ -20,94 +21,181 @@ namespace MakeupSort.Runtime
         Completed
     }
 
-    /// <summary>一只收纳盒的灰盒显示。只按传入的盒内容作画，不判断规则。</summary>
+    /// <summary>
+    /// 一只亚克力盒：盒身在口红后面，盒面高光在口红前面。只管外观和格位，不判断规则。
+    /// </summary>
     public sealed class BoxView : MonoBehaviour, IPointerClickHandler
     {
         const float Padding = 5f;
-        const float ItemHeight = 40f;
-        const float RaiseDistance = 16f;
-        const float FrameWidth = 2f;
+        const float SlotHeight = 40f;
 
-        public const float Height = LevelCurve.Capacity * ItemHeight + 2f * Padding;
+        // 贴图四周留给投影和光晕的边。
+        const float ArtMargin = 12f;
 
-        readonly List<Image> items = new List<Image>();
-        readonly List<PatternGraphic> patterns = new List<PatternGraphic>();
-        Image frame;
+        public const float Height = LevelCurve.Capacity * SlotHeight + 2f * Padding;
+
+        readonly List<ItemView> items = new List<ItemView>();
+        RectTransform rect;
+        RectTransform front;
+        RectTransform sweep;
+        Image ring;
+        Image glow;
         Action onTap;
+        Coroutine glowing;
 
         public BoxHighlight Highlight { get; private set; }
 
         /// <summary>当前上浮的件数。</summary>
         public int RaisedCount { get; private set; }
 
-        /// <summary>画面上从底到顶的图案，直接读自显示中的物品。</summary>
-        public IReadOnlyList<string> ShownPatterns =>
-            patterns.Where(p => p.gameObject.activeInHierarchy).Select(p => p.PatternId).ToArray();
+        /// <summary>盒内从底到顶的口红。</summary>
+        public IReadOnlyList<ItemView> Items => items;
 
-        internal static BoxView Create(Transform parent, int index, Action onTap)
+        /// <summary>画面上从底到顶的图案，直接读自显示中的口红。</summary>
+        public IReadOnlyList<string> ShownPatterns => items.Where(i => i.gameObject.activeInHierarchy).Select(i => i.PatternId).ToArray();
+
+        internal static BoxView Create(Transform backLayer, Transform frontLayer, GameSkin skin, int index, Action onTap)
         {
-            // 外框同时是点击区。
-            var frame = UiKit.AddImage(parent, $"Box {index}", UiColors.PanelStroke, true);
-            var view = frame.gameObject.AddComponent<BoxView>();
-            view.frame = frame;
+            var hitArea = UiKit.AddImage(backLayer, $"Box {index}", Color.clear, null, true);
+            var view = hitArea.gameObject.AddComponent<BoxView>();
+            view.rect = hitArea.rectTransform;
             view.onTap = onTap;
-            UiKit.Stretch(UiKit.AddImage(frame.transform, "Body", UiColors.Panel).rectTransform, FrameWidth);
+            AddArt(view.rect, "Back", skin.boxBack);
 
-            for (var slot = 1; slot < LevelCurve.Capacity; slot++)
-            {
-                PlaceSlot(UiKit.AddImage(frame.transform, $"Line {slot}", UiColors.PanelStroke).rectTransform, slot, 1f);
-            }
+            view.front = UiKit.AddRect(frontLayer, $"Box Front {index}");
+            AddArt(view.front, "Front", skin.boxFront);
+            view.ring = AddArt(view.front, "Ring", skin.boxRing);
+            view.glow = AddArt(view.front, "Glow", skin.boxGlow);
 
-            for (var slot = 0; slot < LevelCurve.Capacity; slot++)
-            {
-                var item = UiKit.AddImage(frame.transform, $"Item {slot}", Color.white);
-                PlaceSlot(item.rectTransform, slot, ItemHeight - 2f);
-                var pattern = UiKit.AddRect(item.transform, "Pattern").gameObject.AddComponent<PatternGraphic>();
-                pattern.raycastTarget = false;
-                UiKit.Stretch(pattern.rectTransform, 2f);
-                view.items.Add(item);
-                view.patterns.Add(pattern);
-            }
-
+            // 扫光只在盒内可见。
+            var clip = UiKit.AddRect(view.front, "Sweep Clip");
+            UiKit.Stretch(clip, 2f);
+            clip.gameObject.AddComponent<RectMask2D>();
+            view.sweep = UiKit.AddImage(clip, "Sweep", Color.white, skin.sweep).rectTransform;
             return view;
         }
 
-        internal void Show(IReadOnlyList<int> box, int raisedCount, BoxHighlight highlight, Func<int, ShadeStyle> getStyle)
+        internal void LayOut(Vector2 center, float width)
+        {
+            gameObject.SetActive(true);
+            front.gameObject.SetActive(true);
+            var middle = new Vector2(0.5f, 0.5f);
+            UiKit.Place(rect, middle, center, new Vector2(width, Height));
+            UiKit.Place(front, middle, center, new Vector2(width, Height));
+            UiKit.Place(sweep, middle, Vector2.zero, new Vector2(60f, Height));
+            StopAllCoroutines();
+            glowing = null;
+            glow.color = Color.clear;
+            sweep.gameObject.SetActive(false);
+            items.Clear();
+            RaisedCount = 0;
+        }
+
+        internal void Hide()
+        {
+            items.Clear();
+            gameObject.SetActive(false);
+            front.gameObject.SetActive(false);
+        }
+
+        /// <summary>第 slot 格中心，坐标与 ItemView 相同。</summary>
+        internal Vector2 GetSlotPosition(int slot) =>
+            rect.anchoredPosition + new Vector2(0f, -Height / 2f + Padding + (slot + 0.5f) * SlotHeight);
+
+        internal void Push(ItemView item) => items.Add(item);
+
+        internal ItemView[] Pop(int count)
+        {
+            var popped = items.Skip(items.Count - count).ToArray();
+            items.RemoveRange(items.Count - count, count);
+            RaisedCount = Mathf.Max(0, RaisedCount - count);
+            return popped;
+        }
+
+        /// <summary>顶部 count 件上浮。最上面一支先动，下面的略晚跟上。</summary>
+        internal void Raise(int count)
+        {
+            RaisedCount = count;
+            var bottom = items.Count - count;
+            for (var i = bottom; i < items.Count; i++)
+            {
+                items[i].Lift(GetSlotPosition(i), i == bottom, i == items.Count - 1 ? 0f : MotionSpec.LiftFollowDelay);
+            }
+        }
+
+        /// <summary>仍上浮的口红落回原格。</summary>
+        internal void Settle()
+        {
+            for (var i = items.Count - RaisedCount; i < items.Count; i++)
+            {
+                items[i].Settle(GetSlotPosition(i));
+            }
+
+            RaisedCount = 0;
+        }
+
+        /// <summary>上浮的一叠轻抖后落回。抖完时回调一次。</summary>
+        internal void Shake(Action onShaken)
+        {
+            var bottom = items.Count - RaisedCount;
+            for (var i = bottom; i < items.Count; i++)
+            {
+                items[i].Shake(GetSlotPosition(i), i == bottom ? onShaken : null);
+            }
+
+            RaisedCount = 0;
+        }
+
+        internal void SetHighlight(BoxHighlight highlight)
         {
             Highlight = highlight;
-            RaisedCount = raisedCount;
-            frame.color = GetFrameColor(highlight);
-            for (var slot = 0; slot < items.Count; slot++)
-            {
-                var visible = slot < box.Count;
-                items[slot].gameObject.SetActive(visible);
-                if (!visible)
-                {
-                    continue;
-                }
+            ring.color = GetRingColor(highlight);
+        }
 
-                var style = getStyle(box[slot]);
-                items[slot].color = style.Color;
-                patterns[slot].PatternId = style.PatternId;
-                var raise = slot >= box.Count - raisedCount ? RaiseDistance : 0f;
-                items[slot].rectTransform.anchoredPosition = new Vector2(0f, GetSlotBottom(slot) + 1f + raise);
+        /// <summary>单盒完成的一圈柔光。</summary>
+        internal void Glow()
+        {
+            if (glowing != null)
+            {
+                StopCoroutine(glowing);
             }
+
+            glowing = StartCoroutine(Motion.Run(0f, MotionSpec.BoxGlowSeconds, t =>
+            {
+                var color = UiColors.Champagne;
+                color.a = Mathf.Sin(t * Mathf.PI);
+                glow.color = color;
+            }));
+        }
+
+        /// <summary>整关完成时从左到右扫过的高光。</summary>
+        internal void Sweep(float delay)
+        {
+            StartCoroutine(PlaySweep(delay));
+        }
+
+        IEnumerator PlaySweep(float delay)
+        {
+            var reach = rect.rect.width / 2f + sweep.rect.width;
+            yield return Motion.Run(delay, MotionSpec.WinSweepSeconds, t =>
+            {
+                sweep.gameObject.SetActive(true);
+                sweep.anchoredPosition = new Vector2(Mathf.Lerp(-reach, reach, Motion.EaseInOut(t)), 0f);
+            });
+            sweep.gameObject.SetActive(false);
         }
 
         public void OnPointerClick(PointerEventData eventData) => onTap();
 
-        static float GetSlotBottom(int slot) => Padding + slot * ItemHeight;
-
-        static void PlaceSlot(RectTransform rect, int slot, float height)
+        static Image AddArt(Transform parent, string name, Sprite sprite)
         {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.sizeDelta = new Vector2(-2f * Padding, height);
-            rect.anchoredPosition = new Vector2(0f, GetSlotBottom(slot));
+            var image = UiKit.AddImage(parent, name, Color.white, sprite);
+            image.type = Image.Type.Sliced;
+            UiKit.Stretch(image.rectTransform, -ArtMargin);
+            return image;
         }
 
-        static Color GetFrameColor(BoxHighlight highlight)
+        static Color GetRingColor(BoxHighlight highlight)
         {
             switch (highlight)
             {
@@ -118,27 +206,8 @@ namespace MakeupSort.Runtime
                 case BoxHighlight.Completed:
                     return UiColors.Champagne;
                 default:
-                    return UiColors.PanelStroke;
+                    return Color.clear;
             }
         }
-    }
-
-    /// <summary>一个色号在画面上的颜色和图案。</summary>
-    readonly struct ShadeStyle
-    {
-        public ShadeStyle(ShadeDefinition shade)
-        {
-            if (!ColorUtility.TryParseHtmlString(shade.Color, out var color))
-            {
-                throw new FormatException($"色号 {shade.ShadeId} 的颜色 {shade.Color} 无效。");
-            }
-
-            Color = color;
-            PatternId = shade.PatternId;
-        }
-
-        public Color Color { get; }
-
-        public string PatternId { get; }
     }
 }

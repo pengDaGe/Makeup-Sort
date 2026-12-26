@@ -21,12 +21,17 @@ namespace MakeupSort.Runtime.Tests
         [UnitySetUp]
         public IEnumerator OpenBootScene()
         {
+            // 每帧固定推进 1/30 秒，动画按游戏时间播放，测试不受机器快慢影响。
+            Time.captureDeltaTime = 1f / 30f;
             SceneManager.LoadScene("Boot");
             yield return null;
             yield return null;
             page = Object.FindAnyObjectByType<LevelPage>();
             patterns = Resources.FindObjectsOfTypeAll<LevelCatalog>().Single().LoadShades().ToDictionary(s => s.ShadeId, s => s.PatternId);
         }
+
+        [TearDown]
+        public void RestoreClock() => Time.captureDeltaTime = 0f;
 
         [UnityTest]
         public IEnumerator EveryLevel_LoadsItsOwnJsonAndShowsIt()
@@ -46,6 +51,8 @@ namespace MakeupSort.Runtime.Tests
         [UnityTest]
         public IEnumerator Taps_AcceptExactlyTheLegalMoves([Values(1, 3, 10, 30)] int levelId)
         {
+            // 这里只核对规则，不看动画，让每段动画一两帧就播完。
+            Time.captureDeltaTime = 1f;
             page.LoadLevel(levelId);
             var path = page.Level.GetWitnessMoves();
             for (var step = 0; step < path.Count; step += 3)
@@ -60,11 +67,11 @@ namespace MakeupSort.Runtime.Tests
                         yield return null;
                         foreach (var move in path.Take(step))
                         {
-                            TapMove(move.From, move.To);
+                            yield return TapMove(move.From, move.To);
                         }
 
                         expected = SortRules.ListLegalMoves(page.Session.Board).ToList();
-                        TapMove(from, to);
+                        yield return TapMove(from, to);
                         if (page.Session.History.Count > step)
                         {
                             accepted.Add(page.Session.History[step]);
@@ -85,12 +92,12 @@ namespace MakeupSort.Runtime.Tests
                 foreach (var move in page.Level.GetWitnessMoves())
                 {
                     Assert.That(page.Result.IsVisible, Is.False);
-                    TapMove(move.From, move.To);
+                    yield return TapMove(move.From, move.To);
                     AssertScreenMatchesBoard();
                 }
 
+                yield return WaitForResult();
                 Assert.That(page.Result.Title, Is.EqualTo("Level Complete"));
-                yield return null;
                 Tap(page.Result.Button);
                 yield return null;
             }
@@ -105,7 +112,7 @@ namespace MakeupSort.Runtime.Tests
             page.LoadLevel(3);
             yield return null;
             var witness = page.Level.GetWitnessMoves();
-            TapMove(witness[0].From, witness[0].To);
+            yield return TapMove(witness[0].From, witness[0].To);
 
             var source = page.Boxes[witness[1].From];
             var target = page.Boxes[witness[1].To];
@@ -114,6 +121,7 @@ namespace MakeupSort.Runtime.Tests
             Tap(source);
             Assert.That(source.RaisedCount, Is.EqualTo(2));
             Tap(target);
+            yield return WaitUntilUnlocked();
 
             Assert.That(target.ShownPatterns.Count, Is.EqualTo(4));
             Assert.That(source.ShownPatterns.Count, Is.EqualTo(sourceCount - 1));
@@ -151,7 +159,7 @@ namespace MakeupSort.Runtime.Tests
             yield return null;
             foreach (var move in page.Level.GetWitnessMoves())
             {
-                TapMove(move.From, move.To);
+                yield return TapMove(move.From, move.To);
                 var completed = page.Boxes.FirstOrDefault(b => b.Highlight == BoxHighlight.Completed);
                 if (completed != null)
                 {
@@ -183,7 +191,7 @@ namespace MakeupSort.Runtime.Tests
                     Assert.That(page.Result.IsVisible, Is.False);
                     var moves = SortRules.ListLegalMoves(page.Session.Board);
                     var move = moves[random.Next(moves.Count)];
-                    TapMove(move.From, move.To);
+                    yield return TapMove(move.From, move.To);
                 }
             }
 
@@ -217,7 +225,7 @@ namespace MakeupSort.Runtime.Tests
             yield return null;
             var start = Snapshot();
             var move = page.Level.GetWitnessMoves()[0];
-            TapMove(move.From, move.To);
+            yield return TapMove(move.From, move.To);
             Assert.That(Snapshot(), Is.Not.EqualTo(start));
 
             Tap(page.RetryButton);
@@ -255,12 +263,12 @@ namespace MakeupSort.Runtime.Tests
             yield return null;
             Assert.That(page.Hint, Is.Empty);
             var first = page.Level.GetWitnessMoves()[0];
-            TapMove(first.From, first.To);
+            yield return TapMove(first.From, first.To);
             Assert.That(page.Hint, Does.StartWith("If the target box"));
             Assert.That(page.Boxes.Count(b => b.Highlight == BoxHighlight.Selected), Is.EqualTo(1));
 
             page.Retry();
-            TapMove(first.From, first.To);
+            yield return TapMove(first.From, first.To);
             Assert.That(page.Hint, Is.Empty);
         }
 
@@ -280,10 +288,31 @@ namespace MakeupSort.Runtime.Tests
             }
         }
 
-        void TapMove(int from, int to)
+        /// <summary>点源盒再点目标盒，然后等输入锁解开。</summary>
+        IEnumerator TapMove(int from, int to)
         {
             Tap(page.Boxes[from]);
             Tap(page.Boxes[to]);
+            yield return WaitUntilUnlocked();
+        }
+
+        IEnumerator WaitUntilUnlocked()
+        {
+            while (page.IsInputLocked)
+            {
+                yield return null;
+            }
+        }
+
+        /// <summary>等整关庆祝结束、结算层出现。</summary>
+        IEnumerator WaitForResult()
+        {
+            for (var frame = 0; frame < 600 && !page.Result.IsVisible; frame++)
+            {
+                yield return null;
+            }
+
+            Assert.That(page.Result.IsVisible, Is.True);
         }
 
         static void Tap(Component target)
