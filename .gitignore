@@ -1,0 +1,38 @@
+# Unity generated
+MakeupSort/[Ll]ibrary/
+MakeupSort/[Tt]emp/
+MakeupSort/[Oo]bj/
+MakeupSort/[Bb]uild/
+MakeupSort/[Bb]uilds/
+MakeupSort/[Ll]ogs/
+MakeupSort/[Uu]ser[Ss]ettings/
+MakeupSort/[Mm]emoryCaptures/
+MakeupSort/[Rr]ecordings/
+MakeupSort/.utmp/
+
+# IDE
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Builds
+*.apk
+*.aab
+*.ipa
+*.app

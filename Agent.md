@@ -57,7 +57,7 @@
 
 ## 目录与命名
 
-现在仓库可以只有文档。创建 Unity 工程后，按 [docs/开发技术文档.md](docs/开发技术文档.md) 第 2 节落点：
+Unity 工程已创建。按 [docs/开发技术文档.md](docs/开发技术文档.md) 第 2 节落点：
 
 - Unity 工程根：`MakeupSort/`
 - 纯 C# 规则、求解、存档模型：`MakeupSort/Assets/MakeupSort/Scripts/Core/`
