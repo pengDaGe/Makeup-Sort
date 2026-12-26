@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "levelId": 23,
+  "theme": "lipstick",
+  "capacity": 4,
+  "shadeCount": 7,
+  "emptyBoxCount": 1,
+  "boxes": [
+    [1,1,1,5],
+    [],
+    [3,4,5,7],
+    [4,4,4,1],
+    [5,5,3,6],
+    [6,6,7,2],
+    [2,2,2,7],
+    [3,3,6,7]
+  ],
+  "hiddenMask": [],
+  "shadeTable": [
+    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
+    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},
+    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"lipstick_acrylic"},
+    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"lipstick_acrylic"},
+    {"shadeId":5,"patternId":"pattern_diamond","materialSfx":"lipstick_acrylic"},
+    {"shadeId":6,"patternId":"pattern_square","materialSfx":"lipstick_acrylic"},
+    {"shadeId":7,"patternId":"pattern_double_line","materialSfx":"lipstick_acrylic"}
+  ],
+  "difficulty": "Normal",
+  "targetBand": {"minMoves":11,"maxMoves":14,"minScore":12.0,"maxScore":15.0},
+  "witness": [
+    {"from":7,"to":1,"k":1},
+    {"from":6,"to":1,"k":1},
+    {"from":5,"to":6,"k":1},
+    {"from":5,"to":1,"k":1},
+    {"from":7,"to":5,"k":1},
+    {"from":4,"to":5,"k":1},
+    {"from":4,"to":7,"k":1},
+    {"from":2,"to":1,"k":1},
+    {"from":2,"to":4,"k":1},
+    {"from":0,"to":4,"k":1},
+    {"from":3,"to":0,"k":1},
+    {"from":2,"to":3,"k":1},
+    {"from":2,"to":7,"k":1}
+  ],
+  "seed": 2300090,
+  "reward": {"type":"complete"},
+  "requiresPurchase": true
+}

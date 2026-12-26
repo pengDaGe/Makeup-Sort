@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "shades": [
+    {"shadeId":1,"name":"Classic Red","color":"#C41E3A","patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
+    {"shadeId":2,"name":"Soft Nude","color":"#C4A484","patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},
+    {"shadeId":3,"name":"Dusty Rose","color":"#C08081","patternId":"pattern_dot","materialSfx":"lipstick_acrylic"},
+    {"shadeId":4,"name":"Warm Coral","color":"#E07A5F","patternId":"pattern_triangle","materialSfx":"lipstick_acrylic"},
+    {"shadeId":5,"name":"Berry","color":"#8E3A4D","patternId":"pattern_diamond","materialSfx":"lipstick_acrylic"},
+    {"shadeId":6,"name":"Terracotta","color":"#B85C38","patternId":"pattern_square","materialSfx":"lipstick_acrylic"},
+    {"shadeId":7,"name":"Mauve","color":"#8B6B7A","patternId":"pattern_double_line","materialSfx":"lipstick_acrylic"},
+    {"shadeId":8,"name":"Deep Plum","color":"#5C3A4A","patternId":"pattern_star","materialSfx":"lipstick_acrylic"}
+  ]
+}

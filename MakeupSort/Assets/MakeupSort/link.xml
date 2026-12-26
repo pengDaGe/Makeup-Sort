@@ -1,0 +1,4 @@
+<linker>
+  <!-- 关卡和配置由 Newtonsoft.Json 反射读写，IL2CPP 裁剪时要保留这些属性。 -->
+  <assembly fullname="MakeupSort.Core" preserve="all" />
+</linker>

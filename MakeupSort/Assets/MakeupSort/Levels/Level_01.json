@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "levelId": 1,
+  "theme": "lipstick",
+  "capacity": 4,
+  "shadeCount": 2,
+  "emptyBoxCount": 1,
+  "boxes": [
+    [],
+    [2,2,2,1],
+    [2,1,1,1]
+  ],
+  "hiddenMask": [],
+  "shadeTable": [
+    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
+    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"}
+  ],
+  "difficulty": "Normal",
+  "targetBand": {"minMoves":3,"maxMoves":3,"minScore":3.0,"maxScore":3.0},
+  "witness": [
+    {"from":2,"to":0,"k":3},
+    {"from":1,"to":0,"k":1},
+    {"from":1,"to":2,"k":3}
+  ],
+  "seed": 100013,
+  "reward": {"type":"complete"},
+  "requiresPurchase": false
+}

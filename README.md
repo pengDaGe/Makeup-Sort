@@ -1,6 +1,6 @@
 # Makeup Sort
 
-美妆收纳排序小游戏仓库。Unity 工程在 `MakeupSort/`，当前已完成到开发计划里程碑 2：规则引擎与单测。
+美妆收纳排序小游戏仓库。Unity 工程在 `MakeupSort/`，当前已完成到开发计划里程碑 3：规则引擎、关卡工具和 30 关数据。
 
 产品范围与验收以产品文档为准。
 
@@ -17,3 +17,5 @@
 - 编辑器：Unity `6000.7.1f1`
 - 打开 `MakeupSort/`
 - 启动场景：`Assets/MakeupSort/Scenes/Boot.unity`
+- 关卡文件：`Assets/MakeupSort/Levels/`，由 `Assets/MakeupSort/Config/level_table.json` 生成
+- 关卡工具：菜单 `Makeup Sort/` 下，可预览、改盘、重新生成和校验

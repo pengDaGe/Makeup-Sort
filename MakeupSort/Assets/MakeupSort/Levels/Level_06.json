@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "levelId": 6,
+  "theme": "lipstick",
+  "capacity": 4,
+  "shadeCount": 4,
+  "emptyBoxCount": 2,
+  "boxes": [
+    [1,1,1,2],
+    [],
+    [3,3,2,3],
+    [4,4,3,2],
+    [4,4,1,2],
+    []
+  ],
+  "hiddenMask": [],
+  "shadeTable": [
+    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
+    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},
+    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"lipstick_acrylic"},
+    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"lipstick_acrylic"}
+  ],
+  "difficulty": "Normal",
+  "targetBand": {"minMoves":7,"maxMoves":9,"minScore":7.0,"maxScore":9.0},
+  "witness": [
+    {"from":4,"to":1,"k":1},
+    {"from":3,"to":1,"k":1},
+    {"from":2,"to":3,"k":1},
+    {"from":2,"to":1,"k":1},
+    {"from":3,"to":2,"k":2},
+    {"from":0,"to":1,"k":1},
+    {"from":4,"to":0,"k":1},
+    {"from":3,"to":4,"k":2}
+  ],
+  "seed": 600015,
+  "reward": {"type":"complete"},
+  "requiresPurchase": false
+}
