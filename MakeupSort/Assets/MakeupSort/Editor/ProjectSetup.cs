@@ -49,12 +49,17 @@ namespace MakeupSort.Editor
         }
 
         /// <summary>用当前场景导出模拟器包。关卡审核不通过会抛异常，不会继续出包。</summary>
-        public static void BuildIosSimulator()
+        public static void BuildIosSimulator() => BuildIos("Builds/iOS-Simulator", iOSSdkVersion.SimulatorSDK);
+
+        /// <summary>用当前场景导出真机用的 Xcode 工程，签名和安装在 Xcode 里完成。</summary>
+        public static void BuildIosDevice() => BuildIos("Builds/iOS-Device", iOSSdkVersion.DeviceSDK);
+
+        static void BuildIos(string folder, iOSSdkVersion sdk)
         {
             LevelLibrary.ValidateAll();
             ApplyPlayerSettings();
 
-            var output = Path.GetFullPath("Builds/iOS-Simulator");
+            var output = Path.GetFullPath(folder);
             if (Directory.Exists(output))
             {
                 Directory.Delete(output, true);
@@ -63,7 +68,7 @@ namespace MakeupSort.Editor
             Directory.CreateDirectory(output);
 
             var previousSdk = PlayerSettings.iOS.sdkVersion;
-            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
+            PlayerSettings.iOS.sdkVersion = sdk;
             try
             {
                 var options = new BuildPlayerOptions
@@ -76,7 +81,7 @@ namespace MakeupSort.Editor
                 var report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != BuildResult.Succeeded)
                 {
-                    throw new BuildFailedException("iOS simulator build failed: " + report.summary.result);
+                    throw new BuildFailedException($"iOS build failed ({sdk}): " + report.summary.result);
                 }
             }
             finally
@@ -130,7 +135,7 @@ namespace MakeupSort.Editor
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly;
             PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
-            PlayerSettings.iOS.appleDeveloperTeamID = "34LLWPK5D2";
+            PlayerSettings.iOS.appleDeveloperTeamID = "2K6U55SE85";
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.iOS, ApiCompatibilityLevel.NET_Standard);
@@ -205,7 +210,12 @@ namespace MakeupSort.Editor
                 return Vector4.one * 30f;
             }
 
-            return artName == "rounded" ? Vector4.one * 17f : Vector4.zero;
+            return artName switch
+            {
+                "rounded" or "rounded_ring" => Vector4.one * 17f,
+                "soft_shadow" => Vector4.one * 31f,
+                _ => Vector4.zero
+            };
         }
 
         static Sprite LoadArt(string name) => LoadRequired<Sprite>($"{ArtFolder}/{name}.png");
@@ -230,7 +240,8 @@ namespace MakeupSort.Editor
             skin.lipsticks = LevelLibrary.LoadShadeTable().Shades.Select(shade => new GameSkin.Lipstick
             {
                 patternId = shade.PatternId,
-                sprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_"))
+                sprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_")),
+                softSprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_") + "_soft")
             }).ToArray();
             skin.lipstickMask = LoadArt("lipstick_mask");
             skin.itemShadow = LoadArt("item_shadow");
@@ -241,6 +252,15 @@ namespace MakeupSort.Editor
             skin.sweep = LoadArt("sweep");
             skin.sparkle = LoadArt("sparkle");
             skin.rounded = LoadArt("rounded");
+            skin.roundedRing = LoadArt("rounded_ring");
+            skin.softShadow = LoadArt("soft_shadow");
+            skin.iconBack = LoadArt("icon_back");
+            skin.iconSettings = LoadArt("icon_settings");
+            skin.iconRestart = LoadArt("icon_restart");
+            skin.iconLock = LoadArt("icon_lock");
+            skin.iconCheck = LoadArt("icon_check");
+            skin.guides = new[] { LoadArt("guide_1"), LoadArt("guide_2"), LoadArt("guide_3") };
+            skin.displayFont = LoadRequired<Font>($"{FontFolder}/PlayfairDisplay-SemiBold.ttf");
             skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");
             skin.titleFont = LoadRequired<Font>($"{FontFolder}/Montserrat-SemiBold.ttf");
             skin.pickup = LoadAudio("pickup");
@@ -248,6 +268,7 @@ namespace MakeupSort.Editor
             skin.boxComplete = LoadAudio("box_complete");
             skin.reject = LoadAudio("reject");
             skin.levelComplete = LoadAudio("level_complete");
+            skin.click = LoadAudio("click");
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssetIfDirty(skin);
             return skin;
@@ -286,18 +307,18 @@ namespace MakeupSort.Editor
             var safeObject = new GameObject("SafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
             safeObject.transform.SetParent(canvasObject.transform, false);
 
-            var pageObject = new GameObject("LevelPage", typeof(RectTransform));
-            pageObject.transform.SetParent(safeObject.transform, false);
-            var pageRect = (RectTransform)pageObject.transform;
-            pageRect.anchorMin = Vector2.zero;
-            pageRect.anchorMax = Vector2.one;
-            pageRect.offsetMin = Vector2.zero;
-            pageRect.offsetMax = Vector2.zero;
-            var page = new SerializedObject(pageObject.AddComponent<LevelPage>());
+            var appObject = new GameObject("App", typeof(RectTransform));
+            appObject.transform.SetParent(safeObject.transform, false);
+            var appRect = (RectTransform)appObject.transform;
+            appRect.anchorMin = Vector2.zero;
+            appRect.anchorMax = Vector2.one;
+            appRect.offsetMin = Vector2.zero;
+            appRect.offsetMax = Vector2.zero;
+            var app = new SerializedObject(appObject.AddComponent<GameApp>());
             // 必须在新建场景之后加载：NewScene 会卸载此前没有被引用的资源。
-            page.FindProperty("catalog").objectReferenceValue = CreateCatalog();
-            page.FindProperty("skin").objectReferenceValue = CreateSkin();
-            page.ApplyModifiedPropertiesWithoutUndo();
+            app.FindProperty("catalog").objectReferenceValue = CreateCatalog();
+            app.FindProperty("skin").objectReferenceValue = CreateSkin();
+            app.ApplyModifiedPropertiesWithoutUndo();
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 

@@ -9,7 +9,8 @@ namespace MakeupSort.Runtime
         Land,
         BoxComplete,
         Reject,
-        LevelComplete
+        LevelComplete,
+        Click
     }
 
     /// <summary>声音和震动的唯一出口。设置开关只在这里生效，不影响调用方。</summary>
@@ -64,6 +65,9 @@ namespace MakeupSort.Runtime
         internal void Reject() => PlaySound(FeedbackCue.Reject, skin.reject);
 
         internal void LevelComplete() => PlaySound(FeedbackCue.LevelComplete, skin.levelComplete);
+
+        /// <summary>按钮点击。盘面上的盒子不走这里。</summary>
+        internal void Click() => PlaySound(FeedbackCue.Click, skin.click);
 
         void PlaySound(FeedbackCue cue, AudioClip clip, float pitch = 1f)
         {

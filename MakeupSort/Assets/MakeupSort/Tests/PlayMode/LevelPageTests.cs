@@ -5,7 +5,6 @@ using MakeupSort.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace MakeupSort.Runtime.Tests
@@ -23,9 +22,7 @@ namespace MakeupSort.Runtime.Tests
         {
             // 每帧固定推进 1/30 秒，动画按游戏时间播放，测试不受机器快慢影响。
             Time.captureDeltaTime = 1f / 30f;
-            SceneManager.LoadScene("Boot");
-            yield return null;
-            yield return null;
+            yield return BootScene.OpenLevel(1);
             page = Object.FindAnyObjectByType<LevelPage>();
             patterns = Resources.FindObjectsOfTypeAll<LevelCatalog>().Single().LoadShades().ToDictionary(s => s.ShadeId, s => s.PatternId);
         }

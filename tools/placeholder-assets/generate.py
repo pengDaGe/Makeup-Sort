@@ -145,16 +145,17 @@ def offset(alpha, dx, dy):
 
 
 def draw_lipstick(shade):
+    """色盲辅助开启时，图案带深色描边，灰度和浅色号上都能看清；关闭时去掉描边，图案变淡。"""
     rgb, alpha = load_render(f"lipstick_{shade['shadeId']}", LIP_W, LIP_H)
-    c = Canvas(LIP_W, LIP_H)
-    c.paint(INK, 0.42 * soften(offset(alpha, 1.2, 2.4), 1.3))
-    c.paint(rgb, alpha)
-
-    # 图案：白色主体加深色描边，灰度和浅色号上都能看清。
-    mark = pattern_distance(c, shade["patternId"], 20.6, 19.4, 18)
-    c.paint(INK, 0.5 * fill(mark - 1.1, 0.9) * alpha)
-    c.paint((1.0, 0.99, 0.97), fill(mark))
-    c.save(f"lipstick_{shade['patternId'][len('pattern_'):]}")
+    name = f"lipstick_{shade['patternId'][len('pattern_'):]}"
+    for suffix, outline, body in (("", 0.5, 1.0), ("_soft", 0.0, 0.78)):
+        c = Canvas(LIP_W, LIP_H)
+        c.paint(INK, 0.42 * soften(offset(alpha, 1.2, 2.4), 1.3))
+        c.paint(rgb, alpha)
+        mark = pattern_distance(c, shade["patternId"], 20.6, 19.4, 18)
+        c.paint(INK, outline * fill(mark - 1.1, 0.9) * alpha)
+        c.paint((1.0, 0.99, 0.97), body * fill(mark))
+        c.save(name + suffix)
 
 
 def draw_lipstick_mask():
@@ -231,6 +232,148 @@ def draw_effects():
     c.paint(WHITE, fill(round_rect(c, 0, 0, 40, 40, 16)))
     c.save("rounded")
 
+    c = Canvas(40, 40)
+    c.paint(WHITE, fill(np.abs(round_rect(c, 0.9, 0.9, 39.1, 39.1, 15.1)) - 0.8))
+    c.save("rounded_ring")
+
+    # 按钮和面板的投影，四周留 12 pt 给模糊。
+    c = Canvas(64, 64)
+    c.paint(WHITE, fill(round_rect(c, 12, 12, 52, 52, 16), 14))
+    c.save("soft_shadow")
+
+
+# ---------- 图标。24×24 pt 白色线条，颜色在客户端里给 ----------
+
+def segment(c, x0, y0, x1, y1, half_width):
+    """圆头线段的有符号距离。"""
+    dx, dy = x1 - x0, y1 - y0
+    t = np.clip(((c.x - x0) * dx + (c.y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.hypot(c.x - x0 - t * dx, c.y - y0 - t * dy) - half_width
+
+
+def draw_icons():
+    def save(name, shape):
+        c = Canvas(24, 24)
+        c.paint(WHITE, fill(shape(c)))
+        c.save(f"icon_{name}")
+
+    def polar(c):
+        return np.hypot(c.x - 12, c.y - 12), np.arctan2(c.y - 12, c.x - 12)
+
+    def settings(c):
+        radius, angle = polar(c)
+        teeth = 7.6 + 1.9 * np.clip(0.5 + 1.6 * np.cos(8 * angle), 0, 1)
+        return np.maximum(radius - teeth, 3.4 - radius)
+
+    def restart(c):
+        radius, angle = polar(c)
+        # 右上留一个缺口，缺口处接箭头。
+        gap = np.abs((angle + math.pi / 4 + math.pi) % (2 * math.pi) - math.pi) * radius
+        ring = np.maximum(np.abs(radius - 7.2) - 1.05, 3.4 - gap)
+        return np.minimum(ring, polygon(c, [(12.6, 0.9), (18.4, 4.9), (12.6, 8.9)]))
+
+    def lock(c):
+        shackle = np.maximum(np.abs(np.hypot(c.x - 12, c.y - 9.2) - 4.1) - 1.05, c.y - 9.2)
+        legs = np.minimum(segment(c, 7.9, 9.2, 7.9, 12, 1.05), segment(c, 16.1, 9.2, 16.1, 12, 1.05))
+        return np.minimum.reduce([round_rect(c, 5, 11, 19, 21, 2.6), shackle, legs])
+
+    save("back", lambda c: np.minimum(segment(c, 14.8, 5.5, 8.6, 12, 1.2), segment(c, 8.6, 12, 14.8, 18.5, 1.2)))
+    save("check", lambda c: np.minimum(segment(c, 5.5, 12.6, 10.2, 17.2, 1.5), segment(c, 10.2, 17.2, 18.8, 7.2, 1.5)))
+    save("settings", settings)
+    save("restart", restart)
+    save("lock", lock)
+
+
+# ---------- How to Play 插图。直接用上面导出的口红和盒子拼成 ----------
+
+GUIDE_W, GUIDE_H = 326, 236
+ACCENT = (0xB7 / 255, 0x6E / 255, 0x79 / 255)
+LIFT = 16
+
+
+class Guide:
+    def __init__(self, zoom=1.0):
+        # zoom 小于 1 时画布按比例放大，最后整体缩小。
+        self.zoom = zoom
+        self.w, self.h = round(GUIDE_W / zoom), round(GUIDE_H / zoom)
+        self.image = Image.new("RGBA", (self.w * SCALE, self.h * SCALE))
+
+    def paste(self, name, x, y, alpha=1.0, tint=None):
+        art = Image.open(ART / f"{name}.png").convert("RGBA")
+        if tint:
+            solid = Image.new("RGBA", art.size, tuple(round(v * 255) for v in tint) + (0,))
+            solid.putalpha(art.getchannel("A"))
+            art = solid
+        if alpha < 1:
+            art.putalpha(art.getchannel("A").point(lambda v: round(v * alpha)))
+        self.image.alpha_composite(art, (round(x * SCALE), round(y * SCALE)))
+
+    def box(self, x, y, content, raised=0, ghosts=(), ring=False):
+        """左上角在 (x, y) 的一盒。raised 为顶部上浮件数，ghosts 为将要落入的位置。"""
+        def slot(i):
+            return x + 5, y + PADDING + (3 - i) * SLOT + 1
+        self.paste("box_back", x - MARGIN, y - MARGIN)
+        for i, pattern in enumerate(content[:len(content) - raised]):
+            self.paste(f"lipstick_{pattern}", *slot(i))
+        for i, pattern in enumerate(ghosts):
+            left, top = slot(len(content) + i)
+            self.paste(f"lipstick_{pattern}", left, top, 0.38)
+        self.paste("box_front", x - MARGIN, y - MARGIN)
+        if ring:
+            self.paste("box_ring", x - MARGIN, y - MARGIN, tint=ACCENT)
+        for i in range(len(content) - raised, len(content)):
+            left, top = slot(i)
+            self.paste(f"lipstick_{content[i]}", left, top - LIFT)
+
+    def arrow(self, start, control, end):
+        """二次贝塞尔箭头，与游戏里的移动弧线同方向。"""
+        c = Canvas(self.w, self.h)
+        points = [tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * e for a, b, e in zip(start, control, end))
+                  for t in np.linspace(0, 1, 25)]
+        dx, dy = end[0] - control[0], end[1] - control[1]
+        length = math.hypot(dx, dy)
+        dx, dy = dx / length, dy / length
+        shape = np.minimum.reduce([segment(c, *a, *b, 1.7) for a, b in zip(points[:-2], points[1:-1])])
+        head = polygon(c, [(end[0] + dx * 5, end[1] + dy * 5),
+                           (end[0] - dx * 6 - dy * 7, end[1] - dy * 6 + dx * 7),
+                           (end[0] - dx * 6 + dy * 7, end[1] - dy * 6 - dx * 7)])
+        c.paint(WHITE, 0.9 * fill(np.minimum(shape, head) - 1.6))
+        c.paint(ACCENT, fill(np.minimum(shape, head)))
+        layer = (np.dstack([c.rgb, c.a]) * 255 + 0.5).astype(np.uint8)
+        self.image.alpha_composite(Image.fromarray(layer))
+
+    def save(self, name):
+        image = self.image.convert("RGBa").resize((GUIDE_W * SCALE, GUIDE_H * SCALE), Image.LANCZOS)
+        image.convert("RGBA").save(ART / f"{name}.png", optimize=True)
+
+
+def draw_guides():
+    # 1：先拿起左盒顶部的两支，再落到右盒同色上。
+    g = Guide()
+    g.box(56, 52, ["diamond", "heart", "heart"], raised=2, ring=True)
+    g.box(198, 52, ["bar", "heart"], ghosts=["heart", "heart"])
+    g.arrow((132, 60), (170, 2), (218, 46))
+    g.save("guide_1")
+
+    # 2：裸色挡住了红色，先移到中间的空盒，右边的红色就能接上。
+    g = Guide()
+    g.box(26, 52, ["heart", "heart", "bar"], raised=1, ring=True)
+    g.box(127, 52, [], ghosts=["bar"])
+    g.box(228, 52, ["heart", "heart"])
+    g.arrow((102, 76), (150, 10), (163, 156))
+    g.save("guide_2")
+
+    # 3：左边是移动前，右边是移动后。只过去一支，另一支留下。
+    g = Guide(0.8)
+    top = 74
+    g.box(20, top, ["dot", "bar", "bar"], raised=2, ring=True)
+    g.box(104, top, ["heart", "bar", "bar"], ghosts=["bar"])
+    g.arrow((84, top + 4), (112, top - 46), (138, top - 4))
+    g.arrow((190, top + 85), (203, top + 85), (216, top + 85))
+    g.box(232, top, ["dot", "bar"])
+    g.box(316, top, ["heart", "bar", "bar", "bar"])
+    g.save("guide_3")
+
 
 # 背景的平均色和明暗保留比例。整体偏亮，保证深色文字可读、透明盒子不发闷。
 BACKGROUND_TONE, BACKGROUND_CONTRAST = (0xD3, 0xCD, 0xC5), 0.72
@@ -267,6 +410,14 @@ def save_wav(name, samples, peak, rate):
         f.writeframes((samples * 32767).astype("<i2").tobytes())
 
 
+def make_click():
+    """按钮点击：很轻、很短的一声「嗒」，比拿起声更高、更薄。"""
+    rate = 48000
+    t = np.arange(round(0.045 * rate)) / rate
+    tap = np.sin(2 * math.pi * 1900 * t) * np.exp(-t / 0.005) + 0.5 * np.sin(2 * math.pi * 950 * t) * np.exp(-t / 0.009)
+    save_wav("click", tap * np.minimum(t / 0.0008, 1) * np.linspace(1, 0, t.size), 0.35, rate)
+
+
 def cut_recordings():
     for name, (start, end, drive, peak) in CUTS.items():
         with wave.open(str(RECORDINGS / f"{name}.wav")) as f:
@@ -289,8 +440,11 @@ def main():
     draw_lipstick_mask()
     draw_box()
     draw_effects()
+    draw_icons()
+    draw_guides()
     draw_background()
     cut_recordings()
+    make_click()
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>停掉所有动画，直接摆成给定盘面。</summary>
-        internal void Show(BoardState board)
+        internal void Show(BoardState board, bool strongPattern)
         {
             sparkles.Stop();
             boxCount = board.BoxCount;
@@ -72,7 +72,7 @@ namespace MakeupSort.Runtime
                 {
                     var item = pool[used++];
                     var pattern = patterns[content[slot]];
-                    item.Show(pattern, skin.GetLipstick(pattern), boxes[i].GetSlotPosition(slot), itemScale);
+                    item.Show(pattern, skin.GetLipstick(pattern, strongPattern), boxes[i].GetSlotPosition(slot), itemScale);
                     boxes[i].Push(item);
                 }
             }

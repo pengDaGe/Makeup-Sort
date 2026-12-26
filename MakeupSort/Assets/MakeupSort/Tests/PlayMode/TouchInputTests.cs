@@ -4,7 +4,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -40,9 +39,7 @@ namespace MakeupSort.Runtime.Tests
         [UnityTest]
         public IEnumerator Touches_FinishLevelOne()
         {
-            SceneManager.LoadScene("Boot");
-            yield return null;
-            yield return null;
+            yield return BootScene.OpenLevel(1);
             var page = Object.FindAnyObjectByType<LevelPage>();
 
             var touchId = 1;

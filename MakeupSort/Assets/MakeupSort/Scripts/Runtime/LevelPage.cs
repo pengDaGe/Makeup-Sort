@@ -12,20 +12,18 @@ namespace MakeupSort.Runtime
     /// 关卡页。点击先交给 MatchSession 结算，再播放表现，所以动画途中盘面数据已是最终结果。
     /// 移动和非法反馈期间锁输入；上浮、落回、回弹和完成高光不锁，连续操作不用等。
     /// </summary>
-    public sealed class LevelPage : MonoBehaviour, IPointerClickHandler
+    public sealed class LevelPage : Page, IPointerClickHandler
     {
         const float HintSeconds = 3f;
-
-        [SerializeField] LevelCatalog catalog;
-        [SerializeField] GameSkin skin;
-        [SerializeField, Range(1, LevelCurve.LevelCount)] int startLevelId = 1;
-        [SerializeField] PlaySettings settings = new PlaySettings();
 
         readonly ComboPitch combo = new ComboPitch();
 
         // 只在本次运行内记住。跨启动保存在里程碑 7 的存档里接上。
         readonly HashSet<int> seenHints = new HashSet<int>();
 
+        UiContext ui;
+        GameApp app;
+        LevelCatalog catalog;
         BoardView board;
         Text title;
         Text hintText;
@@ -40,9 +38,9 @@ namespace MakeupSort.Runtime
 
         public MatchSession Session { get; private set; }
 
-        public PlaySettings Settings => settings;
+        public PlaySettings Settings => ui.Settings;
 
-        public GameFeedback Feedback { get; private set; }
+        public GameFeedback Feedback => ui.Feedback;
 
         /// <summary>移动或非法反馈正在播放，此时忽略对盘面的点击。</summary>
         public bool IsInputLocked { get; private set; }
@@ -52,15 +50,55 @@ namespace MakeupSort.Runtime
 
         public ResultPanel Result { get; private set; }
 
-        public Button RetryButton { get; private set; }
+        public PressButton HomeButton { get; private set; }
+
+        public PressButton RetryButton { get; private set; }
+
+        public PressButton SettingsButton { get; private set; }
 
         /// <summary>正在显示的教学提示，没有时为空字符串。</summary>
         public string Hint => hintText.text;
 
-        void Awake()
+        internal static LevelPage Create(Transform parent, UiContext ui, GameApp app, LevelCatalog catalog)
         {
-            BuildUi();
-            LoadLevel(startLevelId);
+            var page = Create<LevelPage>(parent);
+            page.ui = ui;
+            page.app = app;
+            page.catalog = catalog;
+            page.BuildUi();
+            return page;
+        }
+
+        /// <summary>从设置或买断页返回：盘面照旧，被打断的动画直接到结果。</summary>
+        protected override void OnOpen()
+        {
+            if (Session == null)
+            {
+                return;
+            }
+
+            ShowBoard();
+            if (Hint.Length > 0)
+            {
+                hintTimer = StartCoroutine(HideHintLater());
+            }
+
+            RefreshHighlights();
+            if (Session.Outcome != BoardOutcome.Playing && !Result.IsVisible)
+            {
+                ShowResult();
+            }
+        }
+
+        /// <summary>离开页面会停掉所有协程，这里把等它们收尾的状态一并清掉。</summary>
+        protected override void OnClose()
+        {
+            if (Session.SelectedBox != null)
+            {
+                Session.TapBlank();
+            }
+
+            CancelMotion();
         }
 
         /// <summary>从随包 JSON 载入一关，并中断正在播放的表现。重开也走这里，因此总是同一盘。</summary>
@@ -69,6 +107,24 @@ namespace MakeupSort.Runtime
             Level = catalog.LoadLevel(levelId);
             Session = new MatchSession(Level.CreateBoard());
             title.text = $"Level {levelId}";
+            CancelMotion();
+            Result.Hide();
+            HideHint();
+            ShowBoard();
+            ShowHintIfNew();
+            RefreshHighlights();
+        }
+
+        /// <summary>丢掉上一局。从首页进入新的一关之前调用，免得旧盘面和旧弹层闪一下。</summary>
+        internal void Discard()
+        {
+            Session = null;
+            HideHint();
+            Result.HideNow();
+        }
+
+        void CancelMotion()
+        {
             if (winTimer != null)
             {
                 StopCoroutine(winTimer);
@@ -78,12 +134,9 @@ namespace MakeupSort.Runtime
             IsInputLocked = false;
             landingBox = null;
             combo.Reset();
-            Result.Hide();
-            HideHint();
-            board.Show(Session.Board);
-            ShowHintIfNew();
-            RefreshHighlights();
         }
+
+        void ShowBoard() => board.Show(Session.Board, Settings.colorBlindAssistEnabled);
 
         public void Retry() => LoadLevel(Level.LevelId);
 
@@ -127,8 +180,14 @@ namespace MakeupSort.Runtime
                 case TapKind.Moved:
                     IsInputLocked = true;
                     landingBox = tap.TargetBox;
+                    if (tap.Outcome == BoardOutcome.Won)
+                    {
+                        // 先记进度再播表现，中途离开也算通关。
+                        app.Progress.Clear(Level.LevelId);
+                    }
+
                     var pitch = combo.Next(Time.time);
-                    board.Move(tap.SourceBox, tap.TargetBox, tap.ItemCount, settings.fastMoveEnabled, last =>
+                    board.Move(tap.SourceBox, tap.TargetBox, tap.ItemCount, Settings.fastMoveEnabled, last =>
                     {
                         Feedback.Land(pitch);
                         if (last)
@@ -163,7 +222,7 @@ namespace MakeupSort.Runtime
             }
             else if (move.Outcome == BoardOutcome.Lost)
             {
-                Result.Show("No More Moves", $"Level {Level.LevelId}", "Retry", Retry);
+                ShowResult();
             }
         }
 
@@ -173,15 +232,23 @@ namespace MakeupSort.Runtime
             Feedback.LevelComplete();
             yield return new WaitForSeconds(MotionSpec.WinSeconds);
             winTimer = null;
+            ShowResult();
+        }
 
+        void ShowResult()
+        {
             var subtitle = $"Level {Level.LevelId}";
-            if (Level.LevelId < catalog.LevelCount)
+            if (Session.Outcome == BoardOutcome.Lost)
             {
-                Result.Show("Level Complete", subtitle, "Next Level", () => LoadLevel(Level.LevelId + 1));
+                Result.Show("No More Moves", subtitle, "Retry", Retry, "Home", app.GoHome);
+            }
+            else if (Level.LevelId < catalog.LevelCount)
+            {
+                Result.Show("Level Complete", subtitle, "Next Level", () => app.OpenLevel(Level.LevelId + 1), "Home", app.GoHome);
             }
             else
             {
-                Result.Show("Level Complete", subtitle, "Retry", Retry);
+                Result.Show("Level Complete", subtitle, "Home", app.GoHome);
             }
         }
 
@@ -243,22 +310,22 @@ namespace MakeupSort.Runtime
             var blank = gameObject.AddComponent<Image>();
             blank.color = Color.clear;
 
-            var top = new Vector2(0.5f, 1f);
-            title = UiKit.AddText(transform, "Level Title", skin.titleFont, 20, UiColors.TextPrimary);
-            UiKit.Place(title.rectTransform, top, new Vector2(0f, -8f), new Vector2(160f, 44f));
+            var skin = ui.Skin;
+            HomeButton = UiKit.AddTopBar(transform, ui, skin.titleFont, 20, app.GoHome, out title);
 
-            var topRight = new Vector2(1f, 1f);
-            RetryButton = UiKit.AddButton(transform, "Retry", skin, UiColors.PanelStroke, UiColors.TextPrimary, Retry, out var retryLabel);
-            retryLabel.text = "Retry";
-            UiKit.Place((RectTransform)RetryButton.transform, topRight, new Vector2(-16f, -8f), new Vector2(76f, 44f));
+            var topRight = Vector2.one;
+            var iconSize = new Vector2(44f, 44f);
+            SettingsButton = UiKit.AddIconButton(transform, "Settings", ui, skin.iconSettings, app.OpenSettings);
+            UiKit.Place((RectTransform)SettingsButton.transform, topRight, new Vector2(-16f, -8f), iconSize);
+            RetryButton = UiKit.AddIconButton(transform, "Retry", ui, skin.iconRestart, Retry);
+            UiKit.Place((RectTransform)RetryButton.transform, topRight, new Vector2(-68f, -8f), iconSize);
 
             hintText = UiKit.AddText(transform, "Hint", skin.bodyFont, 15, UiColors.TextPrimary);
-            UiKit.Place(hintText.rectTransform, top, new Vector2(0f, -64f), new Vector2(358f, 44f));
+            UiKit.Place(hintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(358f, 44f));
 
             var patterns = catalog.LoadShades().ToDictionary(shade => shade.ShadeId, shade => shade.PatternId);
             board = BoardView.Create(transform, skin, patterns, TapBox);
-            Feedback = GameFeedback.Create(transform, skin, settings);
-            Result = ResultPanel.Create(transform, skin);
+            Result = ResultPanel.Create(transform, ui);
         }
     }
 }

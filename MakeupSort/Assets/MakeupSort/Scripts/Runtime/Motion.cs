@@ -32,6 +32,12 @@ namespace MakeupSort.Runtime
         public const float WinSeconds = 0.9f;
         public const float WinSweepSeconds = 0.5f;
         public const float WinSweepStagger = 0.03f;
+
+        public const float PopupOpenSeconds = 0.28f;
+        public const float PopupCloseSeconds = 0.18f;
+        public const float PopupStartScale = 0.8f;
+        public const float PageFadeSeconds = 0.15f;
+        public const float GuideTurnSeconds = 0.25f; // 锁定：不超过 0.3 秒
     }
 
     static class Motion
@@ -53,6 +59,14 @@ namespace MakeupSort.Runtime
         }
 
         public static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
+
+        /// <summary>略微冲过终点再回来。</summary>
+        public static float EaseOutBack(float t)
+        {
+            const float overshoot = 1.7f;
+            var u = t - 1f;
+            return 1f + u * u * ((overshoot + 1f) * u + overshoot);
+        }
 
         public static float EaseInOut(float t) => t * t * (3f - 2f * t);
 

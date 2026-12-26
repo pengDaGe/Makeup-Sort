@@ -5,7 +5,6 @@ using MakeupSort.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace MakeupSort.Runtime.Tests
@@ -23,9 +22,7 @@ namespace MakeupSort.Runtime.Tests
         public IEnumerator OpenBootScene()
         {
             Time.captureDeltaTime = Frame;
-            SceneManager.LoadScene("Boot");
-            yield return null;
-            yield return null;
+            yield return BootScene.OpenLevel(1);
             page = Object.FindAnyObjectByType<LevelPage>();
             sounds.Clear();
             haptics.Clear();

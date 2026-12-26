@@ -15,20 +15,28 @@ MonoBehaviour:
   lipsticks:
   - patternId: pattern_heart
     sprite: {fileID: 21300000, guid: 2ded6d5db3470491382339406db9a6b0, type: 3}
+    softSprite: {fileID: 21300000, guid: 327ab040bb147483f8846cd223384a5a, type: 3}
   - patternId: pattern_bar
     sprite: {fileID: 21300000, guid: b147a6d75b39a4dd7815d1eaa2ab5d52, type: 3}
+    softSprite: {fileID: 21300000, guid: 384899274f0c64d9a9d9da35ed3086a8, type: 3}
   - patternId: pattern_dot
     sprite: {fileID: 21300000, guid: 4ec4c1a9b15cb47dc9a993955b60f5cb, type: 3}
+    softSprite: {fileID: 21300000, guid: b2d05fe21e5774c52b6f5e4b4a723462, type: 3}
   - patternId: pattern_triangle
     sprite: {fileID: 21300000, guid: d833812b5591c43198257a0403c9a3f5, type: 3}
+    softSprite: {fileID: 21300000, guid: 873416b5a82f64974b62a9aef8b621c6, type: 3}
   - patternId: pattern_diamond
     sprite: {fileID: 21300000, guid: dcd21eb7daf134466b22dd46f1e689bc, type: 3}
+    softSprite: {fileID: 21300000, guid: 0c1aedc5c1fda45e18a35618783811f7, type: 3}
   - patternId: pattern_square
     sprite: {fileID: 21300000, guid: a9c70f567a93c4ef2a20520f13df5852, type: 3}
+    softSprite: {fileID: 21300000, guid: 8549852cb9aaf40dda93400121bc7612, type: 3}
   - patternId: pattern_double_line
     sprite: {fileID: 21300000, guid: e6ac36206bec64cfc85541cbd343828e, type: 3}
+    softSprite: {fileID: 21300000, guid: 7197eedfb3ee24481858d40c61aa04fb, type: 3}
   - patternId: pattern_star
     sprite: {fileID: 21300000, guid: 52e2db3a724e7497a9e1371d5242c035, type: 3}
+    softSprite: {fileID: 21300000, guid: 27c23b0063ebd4d72a198f2ebf0a239b, type: 3}
   lipstickMask: {fileID: 21300000, guid: d678aaa1f9e0f46e3b30feff1ba5b7f4, type: 3}
   itemShadow: {fileID: 21300000, guid: 3357f9040b78e4174a0c95745fdc50f0, type: 3}
   boxBack: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
@@ -38,6 +46,18 @@ MonoBehaviour:
   sweep: {fileID: 21300000, guid: 2cca69c1caeaa4cfc86dcf98c9c405f6, type: 3}
   sparkle: {fileID: 21300000, guid: 2e5c0d0d735154133903214212ba6893, type: 3}
   rounded: {fileID: 21300000, guid: 4d087a10f7a8847679ffb52609b5b444, type: 3}
+  roundedRing: {fileID: 21300000, guid: 18dfb04e6d37540528e1a144fb01dc54, type: 3}
+  softShadow: {fileID: 21300000, guid: f1a39b454305a4be7a7462cc48a547ab, type: 3}
+  iconBack: {fileID: 21300000, guid: 446f354baf5394d85a419bb5fcd7930a, type: 3}
+  iconSettings: {fileID: 21300000, guid: d649e76be7d564743aa4901f7b6cad7a, type: 3}
+  iconRestart: {fileID: 21300000, guid: 46f9cc416b1214e08b87615addba50ac, type: 3}
+  iconLock: {fileID: 21300000, guid: 1985a36c72ebd488497634a2bae4c95a, type: 3}
+  iconCheck: {fileID: 21300000, guid: 22de6dcc73d4e4dc2a4c1da6df81f62c, type: 3}
+  guides:
+  - {fileID: 21300000, guid: e9f5fd3fe75784806b4ce99226ae6952, type: 3}
+  - {fileID: 21300000, guid: 8dce37ab718cb4009a217c1ce66ccf96, type: 3}
+  - {fileID: 21300000, guid: c6ec64cf353a14e369cdb22db7349058, type: 3}
+  displayFont: {fileID: 12800000, guid: 6714642879f9f40fa860b329af50f39c, type: 3}
   bodyFont: {fileID: 12800000, guid: cc6e60079e62f4230860268c58637683, type: 3}
   titleFont: {fileID: 12800000, guid: 616e22ad41c1943b2a7b2c1438cd4ad0, type: 3}
   pickup: {fileID: 8300000, guid: e20391e56ced64570b3d4618f411c136, type: 3}
@@ -45,3 +65,4 @@ MonoBehaviour:
   boxComplete: {fileID: 8300000, guid: 91eb5e24279e2436d89bec812d010aa3, type: 3}
   reject: {fileID: 8300000, guid: 17f3c6ad63966498e9a7a2c6db1db369, type: 3}
   levelComplete: {fileID: 8300000, guid: a5f20ca2a94b848a489d43084af1f2fc, type: 3}
+  click: {fileID: 8300000, guid: 94c34bed40d2e42df886c905825a0c93, type: 3}

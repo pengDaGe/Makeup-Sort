@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MakeupSort.Runtime
 {
-    /// <summary>关卡页用到的全部贴图、字体和音频。换正式美术时只需替换同名资源文件。</summary>
+    /// <summary>界面用到的全部贴图、字体和音频。换正式美术时只需替换同名资源文件。</summary>
     public sealed class GameSkin : ScriptableObject
     {
         [Serializable]
@@ -12,6 +12,9 @@ namespace MakeupSort.Runtime
         {
             public string patternId;
             public Sprite sprite;
+
+            /// <summary>色盲辅助关闭时用，图案没有深色描边。</summary>
+            public Sprite softSprite;
         }
 
         public Lipstick[] lipsticks = Array.Empty<Lipstick>();
@@ -24,6 +27,19 @@ namespace MakeupSort.Runtime
         public Sprite sweep;
         public Sprite sparkle;
         public Sprite rounded;
+        public Sprite roundedRing;
+        public Sprite softShadow;
+        public Sprite iconBack;
+        public Sprite iconSettings;
+        public Sprite iconRestart;
+        public Sprite iconLock;
+        public Sprite iconCheck;
+
+        /// <summary>How to Play 三页插图，按页码排列。</summary>
+        public Sprite[] guides = Array.Empty<Sprite>();
+
+        /// <summary>游戏名和页面标题。</summary>
+        public Font displayFont;
 
         /// <summary>正文、按钮和提示。</summary>
         public Font bodyFont;
@@ -36,14 +52,15 @@ namespace MakeupSort.Runtime
         public AudioClip boxComplete;
         public AudioClip reject;
         public AudioClip levelComplete;
+        public AudioClip click;
 
-        public Sprite GetLipstick(string patternId)
+        public Sprite GetLipstick(string patternId, bool strongPattern)
         {
             foreach (var lipstick in lipsticks)
             {
                 if (lipstick.patternId == patternId)
                 {
-                    return lipstick.sprite;
+                    return strongPattern ? lipstick.sprite : lipstick.softSprite;
                 }
             }
 
