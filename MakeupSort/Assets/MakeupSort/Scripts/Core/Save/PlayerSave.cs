@@ -86,6 +86,11 @@ namespace MakeupSort.Core
 
         public int LastSeed { get; private set; }
 
+        /// <summary>用过道具、尚未结束的一局。没有时为 null。</summary>
+        public ActiveMatch ActiveMatch { get; private set; }
+
+        public EconomyConfig Economy => economy;
+
         public bool CanEnter(int levelId) => levelId <= CurrentLevelId;
 
         public LevelStatus GetStatus(int levelId)
@@ -111,6 +116,12 @@ namespace MakeupSort.Core
         public WinReward RecordWin(int levelId, string difficulty)
         {
             var reward = default(WinReward);
+            var previous = ActiveMatch;
+            if (ActiveMatch != null && ActiveMatch.LevelId == levelId)
+            {
+                ActiveMatch = null;
+            }
+
             var saved = Commit(next =>
             {
                 next.ClearedLevelIds.Add(levelId);
@@ -119,6 +130,11 @@ namespace MakeupSort.Core
                     Credit(next, LevelIncomeId(levelId), economy.LevelRewards[difficulty]),
                     Credit(next, MilestoneIncomeId(levelId), milestone));
             });
+            if (!saved)
+            {
+                ActiveMatch = previous;
+            }
+
             return saved ? reward : default;
         }
 
@@ -159,6 +175,80 @@ namespace MakeupSort.Core
             LastSeed = seed;
             SaveLocalState();
         }
+
+        public bool HasFreeTool(string toolId) => !record.UsedFreeTools.Contains(toolId);
+
+        /// <summary>这一次使用要付的金币。还有免费次数时为 0。</summary>
+        public long GetToolPrice(string toolId, int extraBoxesAlready)
+        {
+            if (HasFreeTool(toolId))
+            {
+                return 0;
+            }
+
+            return toolId switch
+            {
+                "undo" => economy.Tools.Undo,
+                "hint" => economy.Tools.Hint,
+                "extraBox" => economy.Tools.ExtraBox[Math.Min(extraBoxesAlready, economy.Tools.ExtraBox.Length - 1)],
+                _ => throw new ArgumentOutOfRangeException(nameof(toolId), toolId, "没有这种道具。")
+            };
+        }
+
+        /// <summary>
+        /// 使用道具：先扣免费次数或金币，再写入进行中的盘面，一次落盘。
+        /// 余额不足或写盘失败时返回 false，账目和盘面都不改。
+        /// </summary>
+        public bool TryUseTool(string toolId, int extraBoxesAlready, ActiveMatch match)
+        {
+            var price = GetToolPrice(toolId, extraBoxesAlready);
+            if (price > Balance)
+            {
+                return false;
+            }
+
+            var previous = ActiveMatch;
+            ActiveMatch = match;
+            var saved = Commit(next =>
+            {
+                if (price == 0)
+                {
+                    next.UsedFreeTools.Add(toolId);
+                }
+                else
+                {
+                    next.Spent.TryGetValue(installId, out var total);
+                    next.Spent[installId] = total + price;
+                }
+            });
+            if (!saved)
+            {
+                ActiveMatch = previous;
+            }
+
+            return saved;
+        }
+
+        /// <summary>只更新进行中的盘面，不再次收费。用于之后的每一步。</summary>
+        public void SaveActiveMatch(ActiveMatch match)
+        {
+            ActiveMatch = match;
+            SaveLocalState();
+        }
+
+        public void ClearActiveMatch()
+        {
+            if (ActiveMatch == null)
+            {
+                return;
+            }
+
+            ActiveMatch = null;
+            SaveLocalState();
+        }
+
+        /// <summary>调试包用。正式包不会调用。</summary>
+        public void AddDebugCoins(long amount) => TryAddIncome($"adjust:debug:{DateTime.UtcNow.Ticks}", amount);
 
         /// <summary>与备份合并。先写本机，再更新自己名下的那一份。返回本机数据是否有变化。</summary>
         public bool Sync()
@@ -229,6 +319,7 @@ namespace MakeupSort.Core
                     Settings = document.Settings;
                     LastLevelId = document.LastLevelId;
                     LastSeed = document.LastSeed;
+                    ActiveMatch = document.ActiveMatch;
                     writtenText = text;
                     return;
                 }
@@ -265,7 +356,8 @@ namespace MakeupSort.Core
                 Record = new JRaw(nextJson),
                 Settings = Settings,
                 LastLevelId = LastLevelId,
-                LastSeed = LastSeed
+                LastSeed = LastSeed,
+                ActiveMatch = ActiveMatch
             });
             if (text != writtenText)
             {
@@ -297,16 +389,21 @@ namespace MakeupSort.Core
         static bool IsFileError(Exception e) => e is IOException || e is UnauthorizedAccessException;
 
         /// <summary>存档文件的内容。Record 会备份，其余只留在本机。</summary>
-        [JsonObject(ItemRequired = Required.Always)]
         sealed class SaveDocument
         {
+            [JsonProperty(Required = Required.Always)]
             public JToken Record { get; set; }
 
+            [JsonProperty(Required = Required.Always)]
             public PlaySettings Settings { get; set; }
 
+            [JsonProperty(Required = Required.Always)]
             public int LastLevelId { get; set; }
 
+            [JsonProperty(Required = Required.Always)]
             public int LastSeed { get; set; }
+
+            public ActiveMatch ActiveMatch { get; set; }
         }
     }
 }

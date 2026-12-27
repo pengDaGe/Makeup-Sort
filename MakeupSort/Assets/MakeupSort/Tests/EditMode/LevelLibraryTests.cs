@@ -37,7 +37,15 @@ namespace MakeupSort.Core.Tests
             Assert.That(level.Boxes.Count(box => box.Length == 0), Is.EqualTo(expected.Empty));
             Assert.That(level.Boxes.Length, Is.EqualTo(expected.Shades + expected.Empty));
             Assert.That(level.Capacity, Is.EqualTo(4));
+            Assert.That(level.HiddenMask.Length, Is.EqualTo(HiddenCounts[levelId - 1]));
         }
+
+        static readonly int[] HiddenCounts =
+        {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 2, 0, 0, 3, 0, 4, 0, 0, 4,
+            0, 6, 0, 5, 0, 0, 6, 0, 8, 0
+        };
 
         /// <summary>同一份关卡表重新生成，得到的文件必须逐字相同。手工改过的关需要从这里排除。</summary>
         [TestCaseSource(nameof(LevelIds))]

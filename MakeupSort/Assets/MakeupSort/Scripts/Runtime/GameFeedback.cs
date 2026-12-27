@@ -11,7 +11,10 @@ namespace MakeupSort.Runtime
         BoxComplete,
         Reject,
         LevelComplete,
-        Click
+        Click,
+        Reveal,
+        Undo,
+        AddBox
     }
 
     /// <summary>声音和震动的唯一出口。设置开关只在这里生效，不影响调用方。</summary>
@@ -69,6 +72,15 @@ namespace MakeupSort.Runtime
 
         /// <summary>按钮点击。盘面上的盒子不走这里。</summary>
         internal void Click() => PlaySound(FeedbackCue.Click, skin.click);
+
+        /// <summary>问号揭晓。</summary>
+        internal void Reveal() => PlaySound(FeedbackCue.Reveal, skin.reveal);
+
+        /// <summary>撤回的口红飞回原盒。</summary>
+        internal void Undo() => PlaySound(FeedbackCue.Undo, skin.undo);
+
+        /// <summary>新空盒放到台面。</summary>
+        internal void AddBox() => PlaySound(FeedbackCue.AddBox, skin.addBox);
 
         void PlaySound(FeedbackCue cue, AudioClip clip, float pitch = 1f)
         {

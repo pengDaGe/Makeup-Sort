@@ -12,12 +12,26 @@ namespace MakeupSort.Core
         const int NoSelection = -1;
 
         readonly List<Move> history = new List<Move>();
+        readonly List<BoardState> undo = new List<BoardState>();
+        readonly int openingBoxes;
         int selectedBox = NoSelection;
 
         public MatchSession(BoardState start)
         {
             Board = start ?? throw new ArgumentNullException(nameof(start));
+            openingBoxes = start.BoxCount;
             Outcome = SortRules.GetOutcome(start);
+        }
+
+        /// <summary>从存档恢复一局。undoStates 从早到晚，最后一项是当前盘面的上一步。</summary>
+        public MatchSession(BoardState board, IReadOnlyList<Move> moves, IReadOnlyList<BoardState> undoStates, int extraBoxes)
+        {
+            Board = board ?? throw new ArgumentNullException(nameof(board));
+            history.AddRange(moves);
+            undo.AddRange(undoStates);
+            ExtraBoxes = extraBoxes;
+            openingBoxes = board.BoxCount - extraBoxes;
+            Outcome = SortRules.GetOutcome(board);
         }
 
         public BoardState Board { get; private set; }
@@ -27,8 +41,16 @@ namespace MakeupSort.Core
         /// <summary>当前选中的盒号，没有选中时为 null。</summary>
         public int? SelectedBox => selectedBox == NoSelection ? (int?)null : selectedBox;
 
-        /// <summary>已经生效的移动。第一版只记录，不提供撤回。</summary>
+        /// <summary>已经生效的移动。撤回会去掉最后一步。</summary>
         public IReadOnlyList<Move> History => history.AsReadOnly();
+
+        /// <summary>撤回用的历史盘面，从早到晚。</summary>
+        public IReadOnlyList<BoardState> UndoStates => undo.AsReadOnly();
+
+        /// <summary>本局已经加上的空盒数。</summary>
+        public int ExtraBoxes { get; private set; }
+
+        public bool CanUndo => Outcome == BoardOutcome.Playing && undo.Count > 0;
 
         /// <summary>点选一只盒子。</summary>
         public TapResult TapBox(int box)
@@ -55,6 +77,42 @@ namespace MakeupSort.Core
         public TapResult TapBlank()
         {
             return selectedBox == NoSelection ? TapResult.Ignored(Outcome) : Deselect();
+        }
+
+        /// <summary>回到上一步之前。已加的空盒留在末尾。失败或胜利后不可用。</summary>
+        public bool Undo()
+        {
+            if (!CanUndo)
+            {
+                return false;
+            }
+
+            selectedBox = NoSelection;
+            Board = undo[undo.Count - 1];
+            undo.RemoveAt(undo.Count - 1);
+            history.RemoveAt(history.Count - 1);
+            while (Board.BoxCount < openingBoxes + ExtraBoxes)
+            {
+                Board = Board.WithExtraBox();
+            }
+
+            Outcome = SortRules.GetOutcome(Board);
+            return true;
+        }
+
+        /// <summary>在末尾加一只空盒。失败时回到进行中；还能走但已无解时也可用。原物品和步历史不变。</summary>
+        public bool AddEmptyBox()
+        {
+            if (Outcome == BoardOutcome.Won)
+            {
+                return false;
+            }
+
+            selectedBox = NoSelection;
+            Board = Board.WithExtraBox();
+            ExtraBoxes++;
+            Outcome = SortRules.GetOutcome(Board);
+            return Outcome == BoardOutcome.Playing;
         }
 
         TapResult TrySelect(int box)
@@ -87,6 +145,7 @@ namespace MakeupSort.Core
             }
 
             var move = new Move(source, target, movedCount);
+            undo.Add(Board);
             Board = next;
             history.Add(move);
             var completedBox = SortRules.IsBoxComplete(next.RawBox(target), next.Capacity);
@@ -94,6 +153,6 @@ namespace MakeupSort.Core
             return TapResult.Moved(move, completedBox, Outcome);
         }
 
-        int SelectedCount(int box) => SortRules.GetTopRun(Board.RawBox(box)).Length;
+        int SelectedCount(int box) => SortRules.GetTopRun(Board, box).Length;
     }
 }

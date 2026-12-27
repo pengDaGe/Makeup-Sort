@@ -1,12 +1,13 @@
 using System;
 using MakeupSort.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace MakeupSort.Runtime
 {
-    /// <summary>通关和失败共用的弹层。出现时盖住整个关卡页，挡住点击。</summary>
-    public sealed class ResultPanel : MonoBehaviour
+    /// <summary>通关、失败和无解共用的弹层。出现时盖住整个关卡页，挡住点击。</summary>
+    public sealed class ResultPanel : MonoBehaviour, IPointerClickHandler
     {
         // 弹层挂在安全区内，向外多铺一段才能盖满刘海和底部。
         const float Overscan = 200f;
@@ -17,6 +18,8 @@ namespace MakeupSort.Runtime
         const float MilestoneRowHeight = 26f;
         const float CoinIconSize = 26f;
         const float CoinIconGap = 6f;
+        const float NoteHeight = 24f;
+        const float PriceIconSize = 20f;
 
         UiContext ui;
         CanvasGroup group;
@@ -29,15 +32,30 @@ namespace MakeupSort.Runtime
         Text subtitle;
         Text primaryLabel;
         Text secondaryLabel;
+        Text tertiaryLabel;
         Action onPrimary;
         Action onSecondary;
+        Action onTertiary;
+        Action onDismiss;
+        Text note;
+        Text price;
+        Image priceIcon;
 
         /// <summary>弹层是否生效。关闭动画期间已经是 false，也不再挡点击。</summary>
         public bool IsVisible { get; private set; }
 
         public string Title => title.text;
 
+        public string Subtitle => subtitle.text;
+
+        /// <summary>主按钮上的金币价格，不收金币时为空字符串。</summary>
+        public string PriceText => price.text;
+
         public string PrimaryText => primaryLabel.text;
+
+        public string SecondaryText => SecondaryButton.gameObject.activeSelf ? secondaryLabel.text : "";
+
+        public string TertiaryText => TertiaryButton.gameObject.activeSelf ? tertiaryLabel.text : "";
 
         /// <summary>本关获得的金币，没有时为 null。</summary>
         public string CoinText => coinRow.gameObject.activeSelf ? coins.text : null;
@@ -49,6 +67,9 @@ namespace MakeupSort.Runtime
 
         /// <summary>次按钮，没有第二个选择时不显示。</summary>
         public PressButton SecondaryButton { get; private set; }
+
+        /// <summary>第三个按钮，失败页同时给加空盒、重开和回首页时使用。</summary>
+        public PressButton TertiaryButton { get; private set; }
 
         internal static ResultPanel Create(Transform parent, UiContext ui)
         {
@@ -81,28 +102,65 @@ namespace MakeupSort.Runtime
 
             view.Button = UiKit.AddButton(view.card, "Primary", ui, ButtonStyle.Primary, "", () => view.onPrimary(), out view.primaryLabel);
             UiKit.Place((RectTransform)view.Button.transform, top, new Vector2(0f, -ButtonTop), new Vector2(236f, 50f));
+            var center = new Vector2(0.5f, 0.5f);
+            view.priceIcon = UiKit.AddImage(view.Button.Body, "Price Icon", Color.white, ui.Skin.iconCoin);
+            UiKit.Place(view.priceIcon.rectTransform, center, Vector2.zero, Vector2.one * PriceIconSize);
+            view.price = UiKit.AddText(view.Button.Body, "Price", ui.Skin.bodyFont, 17, UiColors.TextOnAccent);
+            view.price.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Place(view.price.rectTransform, center, Vector2.zero, new Vector2(0f, 50f));
+            view.note = UiKit.AddText(view.card, "Note", ui.Skin.bodyFont, 12, UiColors.TextMuted);
+            UiKit.Place(view.note.rectTransform, top, Vector2.zero, new Vector2(280f, 18f));
             view.SecondaryButton = UiKit.AddButton(view.card, "Secondary", ui, ButtonStyle.Secondary, "", () => view.onSecondary(), out view.secondaryLabel);
             UiKit.Place((RectTransform)view.SecondaryButton.transform, top, new Vector2(0f, -ButtonTop - SecondaryHeight), new Vector2(236f, 50f));
+            view.TertiaryButton = UiKit.AddButton(view.card, "Tertiary", ui, ButtonStyle.Secondary, "", () => view.onTertiary(), out view.tertiaryLabel);
+            UiKit.Place((RectTransform)view.TertiaryButton.transform, top, new Vector2(0f, -ButtonTop - 2f * SecondaryHeight), new Vector2(236f, 50f));
 
             view.Snap();
             return view;
         }
 
+        /// <summary>
+        /// 弹层已经开着时只换内容，不重播出现动画。卡片底边不动，靠下的按钮留在原位，结果出来时不会误点。
+        /// </summary>
+        /// <param name="cost">主按钮要花的金币，0 不显示。</param>
+        /// <param name="noteText">主按钮下面的一行小字。</param>
+        /// <param name="ready">主按钮能不能点。</param>
+        /// <param name="dismiss">点卡片以外的地方时执行，null 表示不能这样关掉。</param>
         /// <param name="earned">本关获得的金币。为 0 的项不显示，也不留空白。</param>
         internal void Show(string titleText, string subtitleText, WinReward earned, string primaryText, Action primary,
-            string secondaryText = null, Action secondary = null)
+            string secondaryText = null, Action secondary = null, string tertiaryText = null, Action tertiary = null,
+            long cost = 0, string noteText = null, bool ready = true, Action dismiss = null)
         {
+            var wasVisible = IsVisible;
+            var bottom = card.anchoredPosition.y - card.sizeDelta.y / 2f;
+            onDismiss = dismiss;
+            note.text = noteText ?? "";
+            Button.interactable = ready;
             title.text = titleText;
             subtitle.text = subtitleText;
             primaryLabel.text = primaryText;
             onPrimary = primary;
             secondaryLabel.text = secondaryText;
             onSecondary = secondary;
+            tertiaryLabel.text = tertiaryText;
+            onTertiary = tertiary;
             SecondaryButton.gameObject.SetActive(secondary != null);
+            TertiaryButton.gameObject.SetActive(tertiary != null);
             var rewardHeight = LayOutReward(earned);
+            LayOutPrice(cost, ready);
+            var noteHeight = noteText != null ? NoteHeight : 0f;
+            note.rectTransform.anchoredPosition = new Vector2(0f, -ButtonTop - rewardHeight - 55f);
             SetY(Button, -ButtonTop - rewardHeight);
-            SetY(SecondaryButton, -ButtonTop - rewardHeight - SecondaryHeight);
-            card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeight + rewardHeight - (secondary != null ? 0f : SecondaryHeight));
+            SetY(SecondaryButton, -ButtonTop - rewardHeight - noteHeight - SecondaryHeight);
+            SetY(TertiaryButton, -ButtonTop - rewardHeight - noteHeight - 2f * SecondaryHeight);
+            var extra = tertiary != null ? SecondaryHeight : secondary != null ? 0f : -SecondaryHeight;
+            card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeight + rewardHeight + noteHeight + extra);
+            card.anchoredPosition = wasVisible ? new Vector2(0f, bottom + card.sizeDelta.y / 2f) : Vector2.zero;
+            if (wasVisible)
+            {
+                WriteReward(1f);
+                return;
+            }
 
             IsVisible = true;
             group.blocksRaycasts = true;
@@ -113,6 +171,30 @@ namespace MakeupSort.Runtime
                 card.localScale = Vector3.one * Mathf.LerpUnclamped(MotionSpec.PopupStartScale, 1f, Motion.EaseOutBack(t));
             }));
             StartCoroutine(Motion.Run(0f, MotionSpec.CoinRollSeconds, WriteReward));
+        }
+
+        /// <summary>弹层开着时临时换掉副标题，例如金币不够。</summary>
+        internal void ShowNotice(string text) => subtitle.text = text;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (IsVisible && !RectTransformUtility.RectangleContainsScreenPoint(card, eventData.position, eventData.pressEventCamera))
+            {
+                onDismiss?.Invoke();
+            }
+        }
+
+        /// <summary>主按钮文字后面接金币图标和价格，整组居中。</summary>
+        void LayOutPrice(long cost, bool ready)
+        {
+            price.text = cost > 0 ? ui.Strings.Get("tool.price", cost) : "";
+            price.color = ready ? UiColors.TextOnAccent : UiColors.TextPrimary;
+            priceIcon.enabled = cost > 0;
+            var tail = cost > 0 ? 10f + PriceIconSize + 4f + price.preferredWidth : 0f;
+            var width = primaryLabel.preferredWidth + tail;
+            primaryLabel.rectTransform.anchoredPosition = new Vector2(-tail / 2f, 0f);
+            priceIcon.rectTransform.anchoredPosition = new Vector2(width / 2f - price.preferredWidth - 4f - PriceIconSize / 2f, 0f);
+            price.rectTransform.anchoredPosition = new Vector2(width / 2f - price.preferredWidth / 2f, 0f);
         }
 
         /// <summary>摆好金币两行，返回它们占的高度。</summary>

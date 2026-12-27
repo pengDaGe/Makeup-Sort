@@ -398,7 +398,7 @@ Hard 和 Super Hard 关开局时，在关卡号下方显示难度和奖励，例
   - 第 4 关：`Undo takes back your last move.`
   - 第 6 关：`Hint shows a good next move.`
 - 没有可撤回的步时，撤回显示为 Disabled。
-- 提示计算时，按钮显示短暂的等待状态。找到后，源盒用 `highlight.select`、目标盒用 `highlight.target`，由玩家自己点。
+- 提示计算时，按钮显示短暂的等待状态。找到后，源盒用 `highlight.select`、目标盒用 `highlight.target`，并循环演示这一步：源盒顶部的物品浮起，飞进目标盒的空位，停一下再淡出，原位的物品同时变淡。演示不改变盘面，由玩家自己点；玩家一动手就停。第 1、2、3、12 关的教学高亮用同一套演示。
 - 已经无解时显示 `No way out from here. Undo or start over.`，不收费。加空盒能解开时，同一弹层再给出 “Add a Box” 和价格。
 - 没有算出结果时显示 `No hint this time. You weren't charged.`
 - 扣金币时，余额数字短促变化，按钮旁浮出扣除的数值。

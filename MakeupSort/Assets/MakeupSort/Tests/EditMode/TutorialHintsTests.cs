@@ -43,12 +43,17 @@ namespace MakeupSort.Core.Tests
         }
 
         [Test]
-        public void HintsExistOnlyInTheFirstThreeLevels()
+        public void HintsExistOnlyOnTeachingLevels()
         {
             for (var id = 4; id <= LevelCurve.LevelCount; id++)
             {
                 var level = LevelLibrary.LoadLevel(id);
-                Assert.That(TutorialHints.TryFind(level, level.CreateBoard(), 0, out _), Is.False);
+                var found = TutorialHints.TryFind(level, level.CreateBoard(), 0, out var hint);
+                Assert.That(found, Is.EqualTo(id == 12), $"第 {id} 关");
+                if (id == 12)
+                {
+                    Assert.That(hint.TextId, Is.EqualTo("hint.level12"));
+                }
             }
         }
     }

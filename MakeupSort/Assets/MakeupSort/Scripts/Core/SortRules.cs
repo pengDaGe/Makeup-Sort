@@ -16,17 +16,24 @@ namespace MakeupSort.Core
     /// </summary>
     public static class SortRules
     {
-        /// <summary>返回顶部同色叠的色号和长度。</summary>
-        public static TopRun GetTopRun(IReadOnlyList<int> box)
+        /// <summary>返回顶部同色叠的色号和长度。未揭晓的物品不进入这一叠。</summary>
+        public static TopRun GetTopRun(IReadOnlyList<int> box) => GetTopRun(box, null);
+
+        /// <summary>按盘面上的揭晓状态计算顶部同色叠。</summary>
+        public static TopRun GetTopRun(BoardState state, int box) => GetTopRun(state.RawBox(box), state.RawRevealed(box));
+
+        static TopRun GetTopRun(IReadOnlyList<int> box, bool[] revealed)
         {
-            if (box.Count == 0)
+            if (box.Count == 0 || (revealed != null && !revealed[box.Count - 1]))
             {
                 return default;
             }
 
             var shade = box[box.Count - 1];
             var length = 1;
-            while (length < box.Count && box[box.Count - 1 - length] == shade)
+            while (length < box.Count
+                && box[box.Count - 1 - length] == shade
+                && (revealed == null || revealed[box.Count - 1 - length]))
             {
                 length++;
             }
@@ -167,8 +174,8 @@ namespace MakeupSort.Core
                 return 0;
             }
 
-            var run = GetTopRun(source);
-            if (target.Length > 0 && target[target.Length - 1] != run.ShadeId)
+            var run = GetTopRun(state, from);
+            if (run.Length == 0 || (target.Length > 0 && target[target.Length - 1] != run.ShadeId))
             {
                 return 0;
             }

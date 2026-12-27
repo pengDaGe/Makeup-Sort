@@ -27,12 +27,23 @@ namespace MakeupSort.LevelTools
             {
                 errors.Add("求解预算用尽，未证明");
             }
-            else if (!LevelFactory.IsInBand(metrics, table.Get(level.LevelId).TargetBand))
+            else if (!LevelFactory.IsInBand(metrics, level.TargetBand))
             {
-                errors.Add($"最短 {metrics.ShortestMoves} 步、难度分 {metrics.Score}，不在关卡表的目标带内");
+                errors.Add($"最短 {metrics.ShortestMoves} 步、难度分 {metrics.Score}，不在这一关的目标带内");
+            }
+            else if (level.HiddenMask.Length == 0
+                && !SameBand(level.TargetBand, table.Get(level.LevelId).TargetBand))
+            {
+                errors.Add("没有遮盖的关，目标带应与关卡表一致");
             }
 
             return errors;
+        }
+
+        static bool SameBand(TargetBand left, TargetBand right)
+        {
+            return left.MinMoves == right.MinMoves && left.MaxMoves == right.MaxMoves
+                && left.MinScore == right.MinScore && left.MaxScore == right.MaxScore;
         }
     }
 }

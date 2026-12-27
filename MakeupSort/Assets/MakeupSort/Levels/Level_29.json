@@ -16,7 +16,7 @@
     [8,8,8,1],
     [7,8,3,4]
   ],
-  "hiddenMask": [],
+  "hiddenMask": [1,4,5,8,10,12,20,30],
   "shadeTable": [
     {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
     {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},

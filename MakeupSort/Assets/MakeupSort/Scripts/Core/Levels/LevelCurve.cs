@@ -6,11 +6,12 @@ namespace MakeupSort.Core
     /// <summary>某一关锁定的规模。</summary>
     public readonly struct LevelSpec
     {
-        public LevelSpec(int levelId, int shadeCount, int emptyBoxCount)
+        public LevelSpec(int levelId, int shadeCount, int emptyBoxCount, int hiddenCount)
         {
             LevelId = levelId;
             ShadeCount = shadeCount;
             EmptyBoxCount = emptyBoxCount;
+            HiddenCount = hiddenCount;
         }
 
         public int LevelId { get; }
@@ -20,6 +21,9 @@ namespace MakeupSort.Core
         public int EmptyBoxCount { get; }
 
         public int BoxCount => ShadeCount + EmptyBoxCount;
+
+        /// <summary>开局被 “?” 遮住的件数。没有遮盖的关为 0。</summary>
+        public int HiddenCount { get; }
     }
 
     /// <summary>
@@ -31,6 +35,14 @@ namespace MakeupSort.Core
         public const int Capacity = 4;
         public const int ItemsPerShade = 4;
         public const int MaxShadeCount = 8;
+
+        /// <summary>产品文档第 10.9 节的隐藏件数。下标 0 是第 1 关。</summary>
+        static readonly int[] HiddenCounts =
+        {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 2, 0, 0, 3, 0, 4, 0, 0, 4,
+            0, 6, 0, 5, 0, 0, 6, 0, 8, 0
+        };
 
         static readonly LevelSpec[] Specs = Build();
 
@@ -54,7 +66,8 @@ namespace MakeupSort.Core
             {
                 while (specs.Count < lastLevelId)
                 {
-                    specs.Add(new LevelSpec(specs.Count + 1, shadeCount, emptyBoxCount));
+                    var levelId = specs.Count + 1;
+                    specs.Add(new LevelSpec(levelId, shadeCount, emptyBoxCount, HiddenCounts[levelId - 1]));
                 }
             }
 

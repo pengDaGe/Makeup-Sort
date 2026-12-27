@@ -34,9 +34,12 @@ namespace MakeupSort.Core
                 case 2 when movesMade == 0:
                     hint = new TutorialHint("hint.level2", level.GetWitnessMoves()[0]);
                     return true;
+                case 12 when movesMade == 0:
+                    hint = new TutorialHint("hint.level12", level.GetWitnessMoves()[0]);
+                    return true;
                 case 3:
                     var partial = SortRules.ListLegalMoves(board)
-                        .Where(m => m.Count < SortRules.GetTopRun(board.GetBox(m.From)).Length)
+                        .Where(m => m.Count < SortRules.GetTopRun(board, m.From).Length)
                         .ToArray();
                     if (partial.Length == 0)
                     {

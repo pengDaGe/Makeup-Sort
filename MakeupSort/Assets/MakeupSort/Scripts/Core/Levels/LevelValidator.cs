@@ -37,7 +37,7 @@ namespace MakeupSort.Core
             Check(level.Capacity == LevelCurve.Capacity, $"capacity 应为 {LevelCurve.Capacity}");
             Check(level.ShadeCount == spec.ShadeCount, $"shadeCount 应为 {spec.ShadeCount}");
             Check(level.EmptyBoxCount == spec.EmptyBoxCount, $"emptyBoxCount 应为 {spec.EmptyBoxCount}");
-            Check(level.HiddenMask.Length == 0, "第一版 hiddenMask 必须为空");
+            Check(IsHiddenMaskValid(level, spec), "hiddenMask 的件数、位置或盒顶不符合这一关");
             Check(Difficulties.Contains(level.Difficulty), $"difficulty {level.Difficulty} 无效");
             Check(level.Reward.Type == LevelReward.Complete, "第一版 reward.type 应为 complete");
             Check(level.TargetBand.MinMoves <= level.TargetBand.MaxMoves
@@ -71,6 +71,32 @@ namespace MakeupSort.Core
             var replay = SortRules.ReplayWitness(board, level.GetWitnessMoves());
             Check(replay.IsSuccess, $"见证解重放失败：{replay.Status}，步骤 {replay.FailedStep}");
             return errors;
+        }
+
+        static bool IsHiddenMaskValid(LevelData level, LevelSpec spec)
+        {
+            if (level.HiddenMask.Length != spec.HiddenCount || level.HiddenMask.Distinct().Count() != spec.HiddenCount)
+            {
+                return false;
+            }
+
+            foreach (var slot in level.HiddenMask)
+            {
+                var box = slot / level.Capacity;
+                var index = slot % level.Capacity;
+                if (slot < 0 || box >= level.Boxes.Length || index >= level.Boxes[box].Length - 1)
+                {
+                    return false;
+                }
+
+                // 第 12 关教隐藏色号：两件 “?” 都压在盒顶物品的正下方。
+                if (level.LevelId == 12 && index != level.Boxes[box].Length - 2)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

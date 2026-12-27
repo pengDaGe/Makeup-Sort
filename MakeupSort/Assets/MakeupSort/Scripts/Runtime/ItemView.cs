@@ -18,7 +18,11 @@ namespace MakeupSort.Runtime
         Image image;
         Image flash;
         Image shadow;
+        CanvasGroup group;
         float baseScale = 1f;
+
+        // 正在揭晓成的切图。揭晓被新动作打断时直接换上，不会停在问号。
+        Sprite revealing;
 
         /// <summary>当前显示的图案，与切图一一对应。</summary>
         public string PatternId { get; private set; }
@@ -38,6 +42,8 @@ namespace MakeupSort.Runtime
             view.frontLayer = frontLayer;
             UiKit.Place(root, center, Vector2.zero, Size);
 
+            view.group = root.gameObject.AddComponent<CanvasGroup>();
+            view.group.blocksRaycasts = false;
             view.shadow = UiKit.AddImage(root, "Shadow", Color.white, skin.itemShadow);
             UiKit.Place(view.shadow.rectTransform, center, new Vector2(3f, -LiftedShadowDrop), new Vector2(66f, 22f));
             view.image = UiKit.AddImage(root, "Lipstick", Color.white);
@@ -56,12 +62,54 @@ namespace MakeupSort.Runtime
             transform.SetParent(insideLayer, false);
             PatternId = patternId;
             image.sprite = sprite;
+            image.color = Color.white;
+            revealing = null;
             baseScale = scale;
+            SetAlpha(1f);
             flash.color = Color.clear;
             Pose(position, 1f, 0f);
         }
 
         internal void Hide() => gameObject.SetActive(false);
+
+        /// <summary>第 12 关提示：问号口红轻轻闪一下。</summary>
+        internal void FlashHint()
+        {
+            Play(FlashOnce());
+        }
+
+        IEnumerator FlashOnce()
+        {
+            yield return Motion.Run(0f, 0.35f, t =>
+            {
+                var color = Color.white;
+                color.a = 0.55f + 0.45f * Mathf.Abs(Mathf.Cos(t * Mathf.PI));
+                image.color = color;
+            });
+            image.color = Color.white;
+        }
+
+        /// <summary>遮盖淡出，露出真实口红。约 0.2 秒，不锁输入。</summary>
+        internal void Reveal(string patternId, Sprite sprite)
+        {
+            PatternId = patternId;
+            Play(RevealTo(sprite));
+            revealing = sprite;
+        }
+
+        IEnumerator RevealTo(Sprite sprite)
+        {
+            var from = image.color;
+            yield return Motion.Run(0f, 0.2f, t =>
+            {
+                var color = from;
+                color.a = 1f - t;
+                image.color = color;
+            });
+            image.sprite = sprite;
+            image.color = Color.white;
+            revealing = null;
+        }
 
         /// <summary>上浮并移到盒面之前，免得盒沿压住图案。hasShadow 只给一叠里最下面的一支。</summary>
         internal void Lift(Vector2 home, bool hasShadow, float delay)
@@ -75,6 +123,20 @@ namespace MakeupSort.Runtime
         {
             Play(SettleTo(home));
         }
+
+        /// <summary>整支的不透明度，与揭晓、闪烁各自的颜色变化互不影响。</summary>
+        internal void SetAlpha(float alpha) => group.alpha = alpha;
+
+        /// <summary>当前切图和缩放，给提示演示的替身用。</summary>
+        internal Sprite Sprite => image.sprite;
+
+        internal float BaseScale => baseScale;
+
+        /// <summary>直接摆姿势，由提示演示逐帧驱动。</summary>
+        internal void PoseLifted(Vector2 position, float lift) =>
+            Pose(position, Mathf.Lerp(1f, MotionSpec.LiftScale, lift), lift);
+
+        internal void MoveTo(Vector2 position) => rect.anchoredPosition = position;
 
         /// <summary>沿弧线飞到目标格，落入那一刻回调一次，然后回弹。</summary>
         internal void Fly(Vector2 target, float delay, float seconds, Action onLand)
@@ -93,6 +155,13 @@ namespace MakeupSort.Runtime
         {
             StopAllCoroutines();
             flash.color = Color.clear;
+            image.color = Color.white;
+            if (revealing != null)
+            {
+                image.sprite = revealing;
+                revealing = null;
+            }
+
             StartCoroutine(motion);
         }
 

@@ -43,11 +43,15 @@ namespace MakeupSort.Runtime
             page.AddMoveSpeed(play);
             page.AddSwitch(play, "settings.colorAssist", () => settings.colorBlindAssistEnabled, on => settings.colorBlindAssistEnabled = on);
 
-            var more = page.AddGroup("More", -76f - 4 * RowHeight - 20f, 2);
+            var more = page.AddGroup("More", -76f - 4 * RowHeight - 20f, Debug.isDebugBuild ? 3 : 2);
             page.AddLink(more, "settings.howToPlay", app.OpenGuide);
 
             // 里程碑 12 接网页，之前保持不可点。
             page.AddLink(more, "settings.privacy", null);
+            if (Debug.isDebugBuild)
+            {
+                page.AddLink(more, "settings.debugCoins", () => app.Save.AddDebugCoins(1000));
+            }
             return page;
         }
 

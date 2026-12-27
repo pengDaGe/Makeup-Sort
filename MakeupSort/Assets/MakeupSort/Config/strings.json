@@ -55,6 +55,90 @@
     "en": "If the target box has fewer empty slots, only some items will move.",
     "zh-Hans": "目标盒空位不够时，只会移过去一部分。"
   },
+  "hint.level12": {
+    "en": "Move the item on top to reveal what's underneath.",
+    "zh-Hans": "先移走上面的口红，就能看到下面藏着什么。"
+  },
+  "hint.undo": {
+    "en": "Undo takes back your last move.",
+    "zh-Hans": "撤回可以收回上一步。"
+  },
+  "hint.tool": {
+    "en": "Hint shows a good next move.",
+    "zh-Hans": "提示会标出下一步可以怎么走。"
+  },
+  "hint.later": {
+    "en": "No hint this time. You weren't charged.",
+    "zh-Hans": "这次没有算出提示，没有扣金币。"
+  },
+  "tool.undo": {
+    "en": "Undo",
+    "zh-Hans": "撤回"
+  },
+  "tool.hint": {
+    "en": "Hint",
+    "zh-Hans": "提示"
+  },
+  "tool.free": {
+    "en": "Free",
+    "zh-Hans": "免费"
+  },
+  "tool.price": {
+    "en": "{0:N0}",
+    "zh-Hans": "{0:N0}"
+  },
+  "tool.spend": {
+    "en": "-{0:N0}",
+    "zh-Hans": "-{0:N0}"
+  },
+  "tool.broke": {
+    "en": "Not enough coins.",
+    "zh-Hans": "金币不够。"
+  },
+  "result.addBox": {
+    "en": "Add a Box",
+    "zh-Hans": "加一只空盒"
+  },
+  "result.addBoxFree": {
+    "en": "Add a Box · Free",
+    "zh-Hans": "加一只空盒 · 免费"
+  },
+  "result.addBoxNote": {
+    "en": "Keep this board and get one empty box.",
+    "zh-Hans": "保留现在的盘面，多一只空盒。"
+  },
+  "result.stuck": {
+    "en": "No way out from here",
+    "zh-Hans": "这里走不下去了"
+  },
+  "result.stuckNote": {
+    "en": "Undo or start over.",
+    "zh-Hans": "可以撤回或重开。"
+  },
+  "result.undo": {
+    "en": "Undo · {0:N0} coins",
+    "zh-Hans": "撤回 · {0:N0} 金币"
+  },
+  "result.undoFree": {
+    "en": "Undo · Free",
+    "zh-Hans": "撤回 · 免费"
+  },
+  "confirm.extraBox": {
+    "en": "Start over? The box you added won't carry over.",
+    "zh-Hans": "要重开吗？加上的空盒不会保留。"
+  },
+  "confirm.retry": {
+    "en": "Start Over",
+    "zh-Hans": "重开"
+  },
+  "confirm.keep": {
+    "en": "Cancel",
+    "zh-Hans": "取消"
+  },
+  "settings.debugCoins": {
+    "en": "Add 1000 Coins",
+    "zh-Hans": "加 1000 金币"
+  },
   "result.won": {
     "en": "Level Complete",
     "zh-Hans": "整理完成"

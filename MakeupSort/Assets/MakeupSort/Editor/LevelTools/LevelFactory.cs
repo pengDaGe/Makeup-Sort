@@ -34,6 +34,7 @@ namespace MakeupSort.LevelTools
                 }
 
                 best = CreateLevel(spec, entry, shades, candidate.Board, witness, candidate.Seed);
+                HiddenCover.Apply(best, table);
                 bestDistance = Math.Abs(metrics.Score - center);
             }
 
@@ -48,7 +49,9 @@ namespace MakeupSort.LevelTools
                 ?? throw new InvalidOperationException("该盘无解，或在求解预算内未能证明可解。");
             var witness = TeachingRules.BuildWitness(level.LevelId, board, metrics, table.Budget)
                 ?? throw new InvalidOperationException("该盘不满足这一关的教学约束。");
-            return CreateLevel(LevelCurve.Get(level.LevelId), table.Get(level.LevelId), shades, board, witness, level.Seed);
+            var rebuilt = CreateLevel(LevelCurve.Get(level.LevelId), table.Get(level.LevelId), shades, board, witness, level.Seed);
+            HiddenCover.Apply(rebuilt, table);
+            return rebuilt;
         }
 
         public static bool IsInBand(LevelMetrics metrics, TargetBand band)

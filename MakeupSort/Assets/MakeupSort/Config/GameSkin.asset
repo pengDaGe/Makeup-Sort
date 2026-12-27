@@ -38,6 +38,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 52e2db3a724e7497a9e1371d5242c035, type: 3}
     softSprite: {fileID: 21300000, guid: 27c23b0063ebd4d72a198f2ebf0a239b, type: 3}
   lipstickMask: {fileID: 21300000, guid: d678aaa1f9e0f46e3b30feff1ba5b7f4, type: 3}
+  lipstickHidden: {fileID: 21300000, guid: e5c5773d6f9b2478f98e6936704fe55c, type: 3}
   itemShadow: {fileID: 21300000, guid: 3357f9040b78e4174a0c95745fdc50f0, type: 3}
   boxBack: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
   boxFront: {fileID: 21300000, guid: 6b0c5bebd005b4ca39c53b0ac737cc19, type: 3}
@@ -51,6 +52,8 @@ MonoBehaviour:
   iconBack: {fileID: 21300000, guid: 446f354baf5394d85a419bb5fcd7930a, type: 3}
   iconSettings: {fileID: 21300000, guid: d649e76be7d564743aa4901f7b6cad7a, type: 3}
   iconRestart: {fileID: 21300000, guid: 46f9cc416b1214e08b87615addba50ac, type: 3}
+  iconUndo: {fileID: 21300000, guid: 33a3b40d67759462e991faee9b39f2c0, type: 3}
+  iconHint: {fileID: 21300000, guid: 037859eb53372421197d8f850547ac07, type: 3}
   iconLock: {fileID: 21300000, guid: 1985a36c72ebd488497634a2bae4c95a, type: 3}
   iconCheck: {fileID: 21300000, guid: 22de6dcc73d4e4dc2a4c1da6df81f62c, type: 3}
   iconGift: {fileID: 21300000, guid: 472fca0d9b59b49329a2df77ca1e0651, type: 3}
@@ -68,3 +71,6 @@ MonoBehaviour:
   reject: {fileID: 8300000, guid: 17f3c6ad63966498e9a7a2c6db1db369, type: 3}
   levelComplete: {fileID: 8300000, guid: a5f20ca2a94b848a489d43084af1f2fc, type: 3}
   click: {fileID: 8300000, guid: 94c34bed40d2e42df886c905825a0c93, type: 3}
+  reveal: {fileID: 8300000, guid: c1fe9880152344401b3da828f76775b3, type: 3}
+  undo: {fileID: 8300000, guid: 2d5f50fe1b42042148019dc25726ab64, type: 3}
+  addBox: {fileID: 8300000, guid: 02414451b2f5d4d2fa68f10eb2e81ebf, type: 3}

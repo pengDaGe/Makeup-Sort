@@ -19,6 +19,10 @@ namespace MakeupSort.Runtime
 
         public Lipstick[] lipsticks = Array.Empty<Lipstick>();
         public Sprite lipstickMask;
+
+        /// <summary>问号遮盖。8 个色号共用，不随色盲辅助切换。</summary>
+        public Sprite lipstickHidden;
+
         public Sprite itemShadow;
         public Sprite boxBack;
         public Sprite boxFront;
@@ -32,6 +36,8 @@ namespace MakeupSort.Runtime
         public Sprite iconBack;
         public Sprite iconSettings;
         public Sprite iconRestart;
+        public Sprite iconUndo;
+        public Sprite iconHint;
         public Sprite iconLock;
         public Sprite iconCheck;
         public Sprite iconGift;
@@ -57,6 +63,9 @@ namespace MakeupSort.Runtime
         public AudioClip reject;
         public AudioClip levelComplete;
         public AudioClip click;
+        public AudioClip reveal;
+        public AudioClip undo;
+        public AudioClip addBox;
 
         public Sprite GetLipstick(string patternId, bool strongPattern)
         {

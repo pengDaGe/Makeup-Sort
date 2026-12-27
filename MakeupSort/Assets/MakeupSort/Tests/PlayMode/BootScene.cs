@@ -60,9 +60,9 @@ namespace MakeupSort.Runtime.Tests
             }
         }
 
-        public static IEnumerator OpenLevel(int levelId)
+        public static IEnumerator OpenLevel(int levelId, int width = 1206, int height = 2622)
         {
-            yield return OpenHome();
+            yield return OpenHome(width, height);
             ClearThrough(levelId - 1);
             App.OpenLevel(levelId);
             yield return WaitForPage();

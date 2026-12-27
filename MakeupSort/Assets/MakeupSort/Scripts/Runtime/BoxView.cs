@@ -91,6 +91,19 @@ namespace MakeupSort.Runtime
             RaisedCount = 0;
         }
 
+        internal Vector2 Center => rect.anchoredPosition;
+
+        /// <summary>连同盒里的口红一起挪到 center。</summary>
+        internal void MoveTo(Vector2 center)
+        {
+            rect.anchoredPosition = center;
+            front.anchoredPosition = center;
+            for (var i = 0; i < items.Count; i++)
+            {
+                items[i].MoveTo(GetSlotPosition(i));
+            }
+        }
+
         internal void Hide()
         {
             items.Clear();

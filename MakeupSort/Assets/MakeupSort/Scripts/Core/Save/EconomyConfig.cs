@@ -15,5 +15,24 @@ namespace MakeupSort.Core
 
         /// <summary>里程碑额外奖励，键为关号。</summary>
         public Dictionary<int, int> Milestones { get; set; }
+
+        public ToolPrices Tools { get; set; }
+    }
+
+    [JsonObject(ItemRequired = Required.Always)]
+    public sealed class ToolPrices
+    {
+        public int Undo { get; set; }
+
+        public int Hint { get; set; }
+
+        /// <summary>同一局第一次、第二次加空盒的价格。</summary>
+        public int[] ExtraBox { get; set; }
+
+        public int UndoLevel { get; set; }
+
+        public int HintLevel { get; set; }
+
+        public int ExtraBoxLevel { get; set; }
     }
 }

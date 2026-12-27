@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MakeupSort.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,6 +17,10 @@ namespace MakeupSort.Runtime
     {
         const float HintSeconds = 3f;
         const float IntroSeconds = 3f;
+        const int MaxExtraBoxes = 2;
+        const string UndoTool = "undo";
+        const string HintTool = "hint";
+        const string ExtraBoxTool = "extraBox";
 
         readonly ComboPitch combo = new ComboPitch();
 
@@ -26,7 +31,27 @@ namespace MakeupSort.Runtime
         Text title;
         Text introText;
         Text hintText;
+        Text spendText;
+        Coroutine spending;
         Move? hintMove;
+        RectTransform tools;
+        PressButton undoButton;
+        PressButton hintButton;
+        Text undoPrice;
+        Text hintPrice;
+        Image undoCoin;
+        Image hintCoin;
+        GameObject confirm;
+        Text confirmText;
+        PressButton confirmButton;
+        PressButton cancelButton;
+        int solveGeneration;
+        bool hintBusy;
+        bool extraBoxOffered;
+        bool matchSaved;
+
+        // 已经付过费、还没走的那一步。走步之前再点提示只重播，不收费。
+        Move? paidHint;
 
         // 口红正飞向的盒子。落定之前不提前亮出它的完成外观。
         int? landingBox;
@@ -57,6 +82,10 @@ namespace MakeupSort.Runtime
 
         public PressButton SettingsButton { get; private set; }
 
+        public PressButton UndoButton => undoButton;
+
+        public PressButton HintButton => hintButton;
+
         public CoinBadge Coins { get; private set; }
 
         /// <summary>难关开局时关卡号下方的难度和奖励，没有时为空字符串。</summary>
@@ -85,6 +114,7 @@ namespace MakeupSort.Runtime
 
             Coins.Show(app.Save.Balance);
             ShowBoard();
+            RefreshTools();
             introText.text = "";
             if (Hint.Length > 0)
             {
@@ -92,7 +122,7 @@ namespace MakeupSort.Runtime
             }
 
             RefreshHighlights();
-            if (Session.Outcome != BoardOutcome.Playing && !Result.IsVisible)
+            if (Session.Outcome == BoardOutcome.Lost || (Session.Outcome == BoardOutcome.Won && !Result.IsVisible))
             {
                 ShowResult();
             }
@@ -108,6 +138,9 @@ namespace MakeupSort.Runtime
                 Session.TapBlank();
             }
 
+            // 离开页面会停掉求解协程，按钮不能停在等待状态。
+            hintBusy = false;
+            solveGeneration++;
             CancelMotion();
         }
 
@@ -115,18 +148,31 @@ namespace MakeupSort.Runtime
         public void LoadLevel(int levelId)
         {
             Level = catalog.LoadLevel(levelId);
-            Session = new MatchSession(Level.CreateBoard());
+            Session = RestoreMatch(levelId) ?? new MatchSession(Level.CreateBoard());
+            matchSaved = app.Save.ActiveMatch != null && app.Save.ActiveMatch.LevelId == levelId;
             reward = default;
+            hintBusy = false;
+            paidHint = null;
+            extraBoxOffered = false;
+            solveGeneration++;
             Coins.Show(app.Save.Balance);
             app.Save.RememberLevel(levelId, Level.Seed);
             title.text = ui.Strings.Get("level.title", levelId);
             CancelMotion();
             Result.Hide();
+            HideConfirm();
             HideHint();
             ShowIntro();
             ShowBoard();
+            RestoreHintHighlight();
             ShowHintIfNew();
+            ShowToolIntro();
             RefreshHighlights();
+            RefreshTools();
+            if (Session.Outcome != BoardOutcome.Playing)
+            {
+                ShowResult();
+            }
         }
 
         /// <summary>丢掉上一局。从首页进入新的一关之前调用，免得旧盘面和旧弹层闪一下。</summary>
@@ -145,14 +191,37 @@ namespace MakeupSort.Runtime
                 winTimer = null;
             }
 
+            if (spending != null)
+            {
+                StopCoroutine(spending);
+                spending = null;
+            }
+
+            spendText.text = "";
             IsInputLocked = false;
             landingBox = null;
             combo.Reset();
         }
 
-        void ShowBoard() => board.Show(Session.Board, Settings.colorBlindAssistEnabled);
+        void ShowBoard()
+        {
+            var showTools = Level.LevelId >= app.Save.Economy.Tools.UndoLevel;
+            board.SetLift(showTools ? 36f : 0f);
+            board.Show(Session.Board, Settings.colorBlindAssistEnabled);
+        }
 
-        public void Retry() => LoadLevel(Level.LevelId);
+        public void Retry()
+        {
+            if (Session != null && Session.ExtraBoxes > 0 && (confirm == null || !confirm.activeSelf))
+            {
+                ShowConfirm();
+                return;
+            }
+
+            HideConfirm();
+            app.Save.ClearActiveMatch();
+            LoadLevel(Level.LevelId);
+        }
 
         /// <summary>点到盒子以外的空白处。</summary>
         public void OnPointerClick(PointerEventData eventData)
@@ -200,6 +269,13 @@ namespace MakeupSort.Runtime
                         reward = app.Save.RecordWin(Level.LevelId, Level.Difficulty);
                     }
 
+                    // 与结算同时落盘，动画途中离开也不丢这一步。通关时盘面已随进度一起清掉。
+                    paidHint = null;
+                    if (matchSaved && tap.Outcome != BoardOutcome.Won)
+                    {
+                        app.Save.SaveActiveMatch(CaptureMatch());
+                    }
+
                     var pitch = combo.Next(Time.time);
                     board.Move(tap.SourceBox, tap.TargetBox, tap.ItemCount, Settings.fastMoveEnabled, last =>
                     {
@@ -209,6 +285,10 @@ namespace MakeupSort.Runtime
                             FinishMove(tap);
                         }
                     });
+                    if (board.RevealToMatch(Session.Board, Settings.colorBlindAssistEnabled))
+                    {
+                        Feedback.Reveal();
+                    }
                     break;
             }
 
@@ -230,6 +310,7 @@ namespace MakeupSort.Runtime
 
             ShowHintIfNew();
             RefreshHighlights();
+            RefreshTools();
             if (move.Outcome == BoardOutcome.Won)
             {
                 winTimer = StartCoroutine(CelebrateThenShowWin());
@@ -256,7 +337,13 @@ namespace MakeupSort.Runtime
             Coins.RollTo(app.Save.Balance);
             if (Session.Outcome == BoardOutcome.Lost)
             {
-                Result.Show(strings.Get("result.lost"), title.text, default, strings.Get("result.retry"), Retry, home, app.GoHome);
+                var checking = CanOfferExtraBox();
+                extraBoxOffered = false;
+                ShowLost(checking, false);
+                if (checking)
+                {
+                    StartCoroutine(SolveExtraBox(++solveGeneration));
+                }
             }
             else if (Level.LevelId < catalog.LevelCount)
             {
@@ -316,6 +403,20 @@ namespace MakeupSort.Runtime
                     : completed ? BoxHighlight.Completed
                     : BoxHighlight.None);
             }
+
+            board.SetDemo(GetDemoMove());
+        }
+
+        /// <summary>要演示的那一步，件数按当前盘面算。玩家选中了盒子就不演示。</summary>
+        Move? GetDemoMove()
+        {
+            if (Session.SelectedBox == null && hintMove is Move hinted
+                && SortRules.TryApplyMove(Session.Board, hinted.From, hinted.To, out _, out var count))
+            {
+                return new Move(hinted.From, hinted.To, count);
+            }
+
+            return null;
         }
 
         void ShowHintIfNew()
@@ -329,6 +430,25 @@ namespace MakeupSort.Runtime
             app.Save.MarkHintSeen(hint.TextId);
             hintText.text = ui.Strings.Get(hint.TextId);
             hintMove = hint.Move;
+            if (Level.LevelId == 12)
+            {
+                board.FlashHidden();
+            }
+
+            hintTimer = StartCoroutine(HideHintLater());
+        }
+
+        void ShowToolIntro()
+        {
+            var textId = Level.LevelId == app.Save.Economy.Tools.UndoLevel ? "hint.undo"
+                : Level.LevelId == app.Save.Economy.Tools.HintLevel ? "hint.tool" : null;
+            if (textId == null || app.Save.HasSeenHint(textId) || Hint.Length > 0)
+            {
+                return;
+            }
+
+            app.Save.MarkHintSeen(textId);
+            hintText.text = ui.Strings.Get(textId);
             hintTimer = StartCoroutine(HideHintLater());
         }
 
@@ -382,7 +502,501 @@ namespace MakeupSort.Runtime
 
             var patterns = catalog.LoadShades().ToDictionary(shade => shade.ShadeId, shade => shade.PatternId);
             board = BoardView.Create(transform, skin, patterns, TapBox);
+            BuildTools();
+            spendText = UiKit.AddText(transform, "Spend", skin.titleFont, 15, UiColors.TextPrimary);
+            BuildConfirm();
             Result = ResultPanel.Create(transform, ui);
+        }
+
+        void BuildTools()
+        {
+            tools = UiKit.AddRect(transform, "Tools");
+            UiKit.Place(tools, new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(240f, 78f));
+            undoButton = AddTool(tools, "Undo", ui.Skin.iconUndo, -58f, "tool.undo", UseUndo, out undoPrice, out undoCoin);
+            hintButton = AddTool(tools, "Hint", ui.Skin.iconHint, 58f, "tool.hint", UseHint, out hintPrice, out hintCoin);
+        }
+
+        PressButton AddTool(Transform parent, string name, Sprite icon, float x, string labelId, UnityEngine.Events.UnityAction onClick, out Text price, out Image coin)
+        {
+            var button = PressButton.Create(parent, name);
+            UiKit.Place((RectTransform)button.transform, new Vector2(0.5f, 0.5f), new Vector2(x, 8f), new Vector2(72f, 56f));
+            button.AddFace(ui.Skin, UiColors.Panel, 16f, true);
+            UiKit.Place(UiKit.AddImage(button.Body, "Icon", UiColors.TextPrimary, icon).rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(24f, 24f));
+            var caption = UiKit.AddText(button.Body, "Caption", ui.Skin.bodyFont, 11, UiColors.TextPrimary);
+            caption.text = ui.Strings.Get(labelId);
+            UiKit.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(68f, 16f));
+            price = UiKit.AddText(parent, name + " Price", ui.Skin.bodyFont, 12, UiColors.TextMuted);
+            UiKit.Place(price.rectTransform, new Vector2(0.5f, 0f), new Vector2(x, 0f), new Vector2(80f, 16f));
+            coin = UiKit.AddImage(price.transform, "Coin", Color.white, ui.Skin.iconCoin);
+            UiKit.Place(coin.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f));
+            UiKit.Connect(button, ui, onClick);
+            return button;
+        }
+
+        void BuildConfirm()
+        {
+            var veil = UiKit.AddImage(transform, "Confirm", UiColors.Veil, null, true);
+            UiKit.Stretch(veil.rectTransform, -200f);
+            confirm = veil.gameObject;
+            var card = UiKit.AddRect(veil.transform, "Card");
+            UiKit.Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 224f));
+            UiKit.AddPanel(card, "Panel", ui.Skin, UiColors.Panel, 24f);
+            confirmText = UiKit.AddText(card, "Text", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+            UiKit.Place(confirmText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(260f, 56f));
+            confirmButton = UiKit.AddButton(card, "Confirm", ui, ButtonStyle.Primary, "", Retry, out var confirmLabel);
+            confirmLabel.text = ui.Strings.Get("confirm.retry");
+            UiKit.Place((RectTransform)confirmButton.transform, new Vector2(0.5f, 0f), new Vector2(0f, 76f), new Vector2(236f, 50f));
+            cancelButton = UiKit.AddButton(card, "Cancel", ui, ButtonStyle.Secondary, "", HideConfirm, out var cancelLabel);
+            cancelLabel.text = ui.Strings.Get("confirm.keep");
+            UiKit.Place((RectTransform)cancelButton.transform, new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(236f, 50f));
+            confirm.SetActive(false);
+        }
+
+        MatchSession RestoreMatch(int levelId)
+        {
+            var match = app.Save.ActiveMatch;
+            if (match == null || match.LevelId != levelId)
+            {
+                return null;
+            }
+
+            try
+            {
+                var boardState = new BoardState(Level.Capacity, match.Boxes, match.Hidden);
+                var moves = match.History.Select(step => new Move(step.From, step.To, step.K)).ToArray();
+                var undos = match.Undo.Select(saved => new BoardState(Level.Capacity, saved.Boxes, saved.Hidden)).ToArray();
+                var restored = new MatchSession(boardState, moves, undos, match.ExtraBoxes);
+                if (restored.Outcome != BoardOutcome.Won)
+                {
+                    return restored;
+                }
+
+                app.Save.ClearActiveMatch();
+                return null;
+            }
+            catch (System.Exception)
+            {
+                app.Save.ClearActiveMatch();
+                return null;
+            }
+        }
+
+        void RestoreHintHighlight()
+        {
+            var match = app.Save.ActiveMatch;
+            if (match == null || match.LevelId != Level.LevelId || match.HintFrom < 0)
+            {
+                return;
+            }
+
+            paidHint = new Move(match.HintFrom, match.HintTo, 1);
+            hintMove = paidHint;
+        }
+
+        ActiveMatch CaptureMatch()
+        {
+            return new ActiveMatch
+            {
+                LevelId = Level.LevelId,
+                ExtraBoxes = Session.ExtraBoxes,
+                Boxes = Enumerable.Range(0, Session.Board.BoxCount).Select(i => Session.Board.GetBox(i).ToArray()).ToArray(),
+                Hidden = Session.Board.GetHiddenMask(),
+                History = Session.History.Select(move => new MatchStep { From = move.From, To = move.To, K = move.Count }).ToArray(),
+                Undo = Session.UndoStates.Select(state => new MatchBoard
+                {
+                    Boxes = Enumerable.Range(0, state.BoxCount).Select(i => state.GetBox(i).ToArray()).ToArray(),
+                    Hidden = state.GetHiddenMask()
+                }).ToArray(),
+                HintFrom = paidHint?.From ?? -1,
+                HintTo = paidHint?.To ?? -1
+            };
+        }
+
+        void RefreshTools()
+        {
+            if (tools == null || Level == null)
+            {
+                return;
+            }
+
+            var playing = Session != null && Session.Outcome == BoardOutcome.Playing && !Result.IsVisible;
+            var showUndo = Level.LevelId >= app.Save.Economy.Tools.UndoLevel;
+            var showHint = Level.LevelId >= app.Save.Economy.Tools.HintLevel;
+            tools.gameObject.SetActive(showUndo);
+            undoButton.gameObject.SetActive(showUndo);
+            undoPrice.gameObject.SetActive(showUndo);
+            hintButton.gameObject.SetActive(showHint);
+            hintPrice.gameObject.SetActive(showHint);
+            undoButton.interactable = playing && Session.CanUndo && !IsInputLocked;
+            hintButton.interactable = playing && !hintBusy && !IsInputLocked;
+            ShowPrice(UndoTool, undoPrice, undoCoin, -58f);
+            ShowPrice(HintTool, hintPrice, hintCoin, 58f);
+        }
+
+        /// <summary>免费时写 Free，否则是金币图标加价格，整组对准按钮中线。</summary>
+        void ShowPrice(string toolId, Text text, Image coin, float x)
+        {
+            var price = app.Save.GetToolPrice(toolId, 0);
+            text.text = price == 0 ? ui.Strings.Get("tool.free") : ui.Strings.Get("tool.price", price);
+            coin.enabled = price > 0;
+            text.rectTransform.anchoredPosition = new Vector2(price > 0 ? x + 8f : x, 0f);
+            coin.rectTransform.anchoredPosition = new Vector2(-text.preferredWidth / 2f - 9f, 0f);
+        }
+
+        void UseUndo()
+        {
+            if (IsInputLocked || Session == null || !Session.CanUndo)
+            {
+                return;
+            }
+
+            if (!PayFor(UndoTool, 0, CaptureAfterUndo))
+            {
+                return;
+            }
+
+            var undone = Session.History[Session.History.Count - 1];
+            Session.Undo();
+            HideHint();
+            paidHint = null;
+            combo.Reset();
+            Result.Hide();
+            IsInputLocked = true;
+            board.ShowUndo(Session.Board, Settings.colorBlindAssistEnabled, undone, Settings.fastMoveEnabled, () =>
+            {
+                IsInputLocked = false;
+                RefreshTools();
+            });
+            Feedback.Undo();
+            RefreshHighlights();
+            RefreshTools();
+            Coins.RollTo(app.Save.Balance);
+        }
+
+        ActiveMatch CaptureAfterUndo()
+        {
+            // 先在副本上算出撤回后的盘面，收费成功再真正撤回。
+            var moves = Session.History.Take(Session.History.Count - 1).ToArray();
+            var undos = Session.UndoStates.Take(Session.UndoStates.Count - 1).ToArray();
+            var boardState = Session.UndoStates[Session.UndoStates.Count - 1];
+            while (boardState.BoxCount < Session.Board.BoxCount)
+            {
+                boardState = boardState.WithExtraBox();
+            }
+
+            return new ActiveMatch
+            {
+                LevelId = Level.LevelId,
+                ExtraBoxes = Session.ExtraBoxes,
+                Boxes = Enumerable.Range(0, boardState.BoxCount).Select(i => boardState.GetBox(i).ToArray()).ToArray(),
+                Hidden = boardState.GetHiddenMask(),
+                History = moves.Select(move => new MatchStep { From = move.From, To = move.To, K = move.Count }).ToArray(),
+                Undo = undos.Select(state => new MatchBoard
+                {
+                    Boxes = Enumerable.Range(0, state.BoxCount).Select(i => state.GetBox(i).ToArray()).ToArray(),
+                    Hidden = state.GetHiddenMask()
+                }).ToArray(),
+                HintFrom = -1,
+                HintTo = -1
+            };
+        }
+
+        void UseHint()
+        {
+            if (IsInputLocked || hintBusy || Session == null || Session.Outcome != BoardOutcome.Playing)
+            {
+                return;
+            }
+
+            if (paidHint != null)
+            {
+                Play(Session.TapBlank());
+                HideHint();
+                hintMove = paidHint;
+                RefreshHighlights();
+                return;
+            }
+
+            StartCoroutine(SolveHint(++solveGeneration));
+        }
+
+        IEnumerator SolveHint(int generation)
+        {
+            hintBusy = true;
+            RefreshTools();
+            var boardState = Session.Board;
+            SolveResult result = null;
+            yield return Solve(boardState, found => result = found);
+
+            // 无解时接着看加空盒能不能救，弹层一次给全，按钮不会中途变动。
+            var offerExtra = false;
+            if (result?.Status == SolveStatus.Unsolvable && CanOfferExtraBox())
+            {
+                yield return Solve(boardState.WithExtraBox(), found => offerExtra = found?.Status == SolveStatus.Solved);
+            }
+
+            hintBusy = false;
+            // 求解期间盘面变了，这个答案就作废，也不收费。
+            if (generation != solveGeneration || Session == null || Session.Board != boardState)
+            {
+                RefreshTools();
+                yield break;
+            }
+
+            if (result?.Status == SolveStatus.Solved && result.Moves.Count > 0)
+            {
+                var move = result.Moves[0];
+                paidHint = move;
+                if (!PayFor(HintTool, 0, CaptureMatch))
+                {
+                    paidHint = null;
+                    RefreshTools();
+                    yield break;
+                }
+
+                Play(Session.TapBlank());
+                HideHint();
+                hintMove = move;
+                RefreshHighlights();
+                Coins.RollTo(app.Save.Balance);
+            }
+            else if (result?.Status == SolveStatus.Unsolvable && !IsInputLocked)
+            {
+                Play(Session.TapBlank());
+                extraBoxOffered = offerExtra;
+                ShowStuck();
+            }
+            else
+            {
+                ShowNotice(ui.Strings.Get("hint.later"));
+            }
+
+            RefreshTools();
+        }
+
+        /// <summary>在后台线程求解。出错时交回 null，按没有结论处理。</summary>
+        static IEnumerator Solve(BoardState boardState, System.Action<SolveResult> onDone)
+        {
+            var task = Task.Run(() => LevelSolver.FindAny(boardState, SolverBudget.Default));
+            while (!task.IsCompleted)
+            {
+                yield return null;
+            }
+
+            if (task.IsFaulted)
+            {
+                Debug.LogException(task.Exception);
+            }
+
+            onDone(task.IsFaulted ? null : task.Result);
+        }
+
+        bool PayFor(string toolId, int extraBoxes, System.Func<ActiveMatch> capture)
+        {
+            var price = app.Save.GetToolPrice(toolId, extraBoxes);
+            if (price > app.Save.Balance)
+            {
+                ShowNotice(ui.Strings.Get("tool.broke"));
+                return false;
+            }
+
+            if (!app.Save.TryUseTool(toolId, extraBoxes, capture()))
+            {
+                ShowNotice(ui.Strings.Get("tool.broke"));
+                return false;
+            }
+
+            matchSaved = true;
+            ShowSpend(toolId, price);
+            return true;
+        }
+
+        /// <summary>道具按钮旁浮出扣掉的金币；加空盒没有常驻按钮，从余额下方浮出。</summary>
+        void ShowSpend(string toolId, long price)
+        {
+            if (price == 0)
+            {
+                return;
+            }
+
+            var corner = toolId == ExtraBoxTool ? Vector2.one : new Vector2(0.5f, 0f);
+            var start = toolId == ExtraBoxTool ? new Vector2(-124f, -70f) : new Vector2(toolId == UndoTool ? -122f : 122f, 48f);
+            UiKit.Place(spendText.rectTransform, corner, start, new Vector2(60f, 20f));
+            spendText.text = ui.Strings.Get("tool.spend", price);
+            if (spending != null)
+            {
+                StopCoroutine(spending);
+            }
+
+            spending = StartCoroutine(FloatSpend(start));
+        }
+
+        IEnumerator FloatSpend(Vector2 start)
+        {
+            yield return Motion.Run(0f, MotionSpec.SpendFloatSeconds, t =>
+            {
+                spendText.rectTransform.anchoredPosition = start + Vector2.up * (MotionSpec.SpendFloatDistance * Motion.EaseOut(t));
+                var color = UiColors.TextPrimary;
+                color.a = Mathf.Clamp01(2f - 2f * t);
+                spendText.color = color;
+            });
+            spendText.text = "";
+            spending = null;
+        }
+
+        bool CanOfferExtraBox()
+        {
+            return Level.LevelId >= app.Save.Economy.Tools.ExtraBoxLevel && Session.ExtraBoxes < MaxExtraBoxes;
+        }
+
+        IEnumerator SolveExtraBox(int generation)
+        {
+            SolveResult result = null;
+            yield return Solve(Session.Board.WithExtraBox(), found => result = found);
+            if (generation != solveGeneration || Session == null || Session.Outcome != BoardOutcome.Lost || !Result.IsVisible)
+            {
+                yield break;
+            }
+
+            extraBoxOffered = result?.Status == SolveStatus.Solved;
+            ShowLost(extraBoxOffered, extraBoxOffered);
+        }
+
+        /// <param name="showExtra">是否显示加空盒。还在求解时也显示，但不能点。</param>
+        void ShowLost(bool showExtra, bool ready)
+        {
+            var strings = ui.Strings;
+            var home = strings.Get("common.home");
+            var retry = strings.Get("result.retry");
+            if (showExtra)
+            {
+                ShowWithExtraBox(strings.Get("result.lost"), title.text, retry, Retry, home, app.GoHome, ready, null);
+            }
+            else
+            {
+                Result.Show(strings.Get("result.lost"), title.text, default, retry, Retry, home, app.GoHome);
+            }
+        }
+
+        /// <summary>还能走但已经解不开。不收费，给出加空盒、撤回和重开，点空白处可以接着自己走。</summary>
+        void ShowStuck()
+        {
+            var strings = ui.Strings;
+            var heading = strings.Get("result.stuck");
+            var note = strings.Get("result.stuckNote");
+            var retry = strings.Get("result.retry");
+            var price = app.Save.GetToolPrice(UndoTool, 0);
+            var undo = price == 0 ? strings.Get("result.undoFree") : strings.Get("result.undo", price);
+            if (extraBoxOffered)
+            {
+                ShowWithExtraBox(heading, note, undo, UseUndo, retry, Retry, true, CloseStuck);
+            }
+            else
+            {
+                Result.Show(heading, note, default, undo, UseUndo, retry, Retry, dismiss: CloseStuck);
+            }
+        }
+
+        void CloseStuck()
+        {
+            Result.Hide();
+            RefreshTools();
+        }
+
+        void ShowWithExtraBox(string heading, string subtitle, string second, System.Action onSecond, string third, System.Action onThird,
+            bool ready, System.Action dismiss)
+        {
+            var price = app.Save.GetToolPrice(ExtraBoxTool, Session.ExtraBoxes);
+            var label = ui.Strings.Get(price == 0 ? "result.addBoxFree" : "result.addBox");
+            Result.Show(heading, subtitle, default, label, BuyExtraBox, second, onSecond, third, onThird,
+                price, ui.Strings.Get("result.addBoxNote"), ready, dismiss);
+        }
+
+        void BuyExtraBox()
+        {
+            if (Session.Outcome == BoardOutcome.Won || !extraBoxOffered)
+            {
+                return;
+            }
+
+            var before = Session.ExtraBoxes;
+            if (app.Save.GetToolPrice(ExtraBoxTool, before) > app.Save.Balance)
+            {
+                ShowNotice(ui.Strings.Get("tool.broke"));
+                return;
+            }
+
+            if (!Session.AddEmptyBox())
+            {
+                return;
+            }
+
+            if (!PayFor(ExtraBoxTool, before, CaptureMatch))
+            {
+                // 没存成则把刚加上的空盒撤掉，弹层留在原处。
+                Session = RestoreBoxesWithoutLastExtra();
+                return;
+            }
+
+            Result.Hide();
+            extraBoxOffered = false;
+            IsInputLocked = true;
+            board.ShowExtraBox(Session.Board, Settings.colorBlindAssistEnabled, () =>
+            {
+                IsInputLocked = false;
+                Feedback.AddBox();
+                RefreshTools();
+            });
+            RefreshHighlights();
+            RefreshTools();
+            Coins.RollTo(app.Save.Balance);
+        }
+
+        MatchSession RestoreBoxesWithoutLastExtra()
+        {
+            var boxes = Enumerable.Range(0, Session.Board.BoxCount - 1).Select(i => Session.Board.GetBox(i).ToArray()).ToArray();
+            var hidden = Session.Board.GetHiddenMask().Where(slot => slot / Level.Capacity < boxes.Length).ToArray();
+            var boardState = new BoardState(Level.Capacity, boxes, hidden);
+            return new MatchSession(boardState, Session.History, Session.UndoStates, Session.ExtraBoxes - 1);
+        }
+
+        void ShowConfirm()
+        {
+            Result.Hide();
+            confirmText.text = ui.Strings.Get("confirm.extraBox");
+            confirm.SetActive(true);
+            confirm.transform.SetAsLastSibling();
+        }
+
+        void HideConfirm()
+        {
+            if (confirm == null || !confirm.activeSelf)
+            {
+                return;
+            }
+
+            confirm.SetActive(false);
+            if (Session != null && Session.Outcome == BoardOutcome.Lost)
+            {
+                ShowResult();
+            }
+
+            RefreshTools();
+        }
+
+        /// <summary>一句短提示。弹层开着时写在弹层里，否则和教学提示同一位置，几秒后消失。</summary>
+        void ShowNotice(string text)
+        {
+            if (Result.IsVisible)
+            {
+                Result.ShowNotice(text);
+                return;
+            }
+
+            HideHint();
+            RefreshHighlights();
+            hintText.text = text;
+            hintTimer = StartCoroutine(HideHintLater());
         }
     }
 }

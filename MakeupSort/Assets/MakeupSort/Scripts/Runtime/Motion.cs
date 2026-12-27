@@ -28,6 +28,20 @@ namespace MakeupSort.Runtime
         public const float RejectDistance = 6f;
         public const int RejectSwings = 3;
 
+        public const float BoxSlideSeconds = 0.3f;
+        public const float BoxSlideDistance = 420f;
+        public const float SpendFloatSeconds = 0.7f;
+        public const float SpendFloatDistance = 22f;
+
+        // 提示演示：比真实移动慢，看得清从哪盒去哪盒。
+        public const float DemoStartDelay = 0.2f;
+        public const float DemoLiftSeconds = 0.2f;
+        public const float DemoFlySeconds = 0.5f;
+        public const float DemoStagger = 0.06f;
+        public const float DemoHoldSeconds = 0.35f;
+        public const float DemoFadeSeconds = 0.2f;
+        public const float DemoPauseSeconds = 0.3f;
+
         public const float BoxGlowSeconds = 0.35f;
         public const float WinSeconds = 0.9f;
         public const float WinSweepSeconds = 0.5f;

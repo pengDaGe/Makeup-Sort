@@ -237,7 +237,7 @@ namespace MakeupSort.Runtime.Tests
             var page = app.SettingsPage;
             Assert.That(page.RowTitles, Is.EqualTo(new[]
             {
-                "Sound", "Haptics", "Move Speed", "Color Assist", "How to Play", "Privacy Policy"
+                "Sound", "Haptics", "Move Speed", "Color Assist", "How to Play", "Privacy Policy", "Add 1000 Coins"
             }));
 
             sounds.Clear();

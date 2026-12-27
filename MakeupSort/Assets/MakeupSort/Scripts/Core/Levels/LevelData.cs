@@ -26,7 +26,7 @@ namespace MakeupSort.Core
         /// <summary>每盒从底到顶的 shadeId。</summary>
         public int[][] Boxes { get; set; }
 
-        /// <summary>隐藏层预留。第一版必须为空数组。</summary>
+        /// <summary>开局未揭晓的位置，编码为 盒号 × 容量 + 从底往上的下标。</summary>
         public int[] HiddenMask { get; set; }
 
         public LevelShade[] ShadeTable { get; set; }
@@ -42,7 +42,7 @@ namespace MakeupSort.Core
 
         public LevelReward Reward { get; set; }
 
-        public BoardState CreateBoard() => new BoardState(Capacity, Boxes);
+        public BoardState CreateBoard() => new BoardState(Capacity, Boxes, HiddenMask);
 
         public IReadOnlyList<Move> GetWitnessMoves() => Witness.Select(s => new Move(s.From, s.To, s.K)).ToArray();
     }

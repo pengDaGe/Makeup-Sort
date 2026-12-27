@@ -164,6 +164,30 @@ def draw_lipstick_mask():
     c.save("lipstick_mask")
 
 
+def draw_hidden_lipstick():
+    """问号遮盖：沿用口红外形，换成中性暖灰，正中一个 “?”。8 个色号共用这一张。"""
+    from PIL import ImageDraw, ImageFont
+
+    rgb, alpha = load_render("lipstick_1", LIP_W, LIP_H)
+    shade = rgb.mean(axis=2, keepdims=True)
+    grey = np.array([0xA7, 0x9F, 0x96]) / 255
+    body = grey * (0.72 + 0.28 * shade)
+    c = Canvas(LIP_W, LIP_H)
+    c.paint(INK, 0.42 * soften(offset(alpha, 1.2, 2.4), 1.3))
+    c.paint(body, alpha)
+    c.save("lipstick_hidden")
+
+    image = Image.open(ART / "lipstick_hidden.png").convert("RGBA")
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(str(ASSETS / "Fonts/Montserrat-SemiBold.ttf"), 22 * SCALE)
+    text = "?"
+    box = draw.textbbox((0, 0), text, font=font)
+    x = (image.width - (box[2] - box[0])) / 2 - box[0]
+    y = (image.height - (box[3] - box[1])) / 2 - box[1] - SCALE
+    draw.text((x, y), text, font=font, fill=(0xFF, 0xFC, 0xF8, 255))
+    image.save(ART / "lipstick_hidden.png", optimize=True)
+
+
 # ---------- 亚克力盒。四周留 12 pt 给投影和光晕 ----------
 
 MARGIN, BOX_W, BOX_H, BOX_R = 12, 72, 170, 14
@@ -290,6 +314,13 @@ def draw_icons():
     save("restart", restart)
     save("lock", lock)
     save("gift", gift)
+    # 撤回：向左的回转箭头。提示：化妆镜。
+    save("undo", lambda c: np.minimum(
+        np.maximum(np.abs(np.hypot(c.x - 12.4, c.y - 12.6) - 6.2) - 1.05, 8.2 - c.x),
+        polygon(c, [(4.2, 8.4), (10.4, 4.6), (10.4, 12.2)])))
+    save("hint", lambda c: np.minimum(
+        np.abs(np.hypot(c.x - 12, c.y - 10.4) - 6.4) - 1.05,
+        round_rect(c, 10.6, 16.2, 13.4, 21.4, 1.2)))
     draw_coin()
 
 
@@ -431,6 +462,27 @@ def save_wav(name, samples, peak, rate):
         f.writeframes((samples * 32767).astype("<i2").tobytes())
 
 
+def make_reveal():
+    """揭晓：很轻的一声亮音。没有对应录音，先用短音顶上。"""
+    rate = 48000
+    t = np.arange(round(0.09 * rate)) / rate
+    tone = np.sin(2 * math.pi * 1480 * t) * np.exp(-t / 0.028) + 0.35 * np.sin(2 * math.pi * 2220 * t) * np.exp(-t / 0.018)
+    save_wav("reveal", tone * np.minimum(t / 0.001, 1), 0.28, rate)
+
+
+def make_from_land():
+    """撤回和加空盒没有对应录音，都从落入声变出来：前者倒放并压轻，后者放慢，听起来更沉。"""
+    with wave.open(str(AUDIO / "land.wav")) as f:
+        rate = f.getframerate()
+        land = np.frombuffer(f.readframes(f.getnframes()), "<i2").astype(float)
+    fade = round(0.01 * rate)
+    back = land[:round(0.14 * rate)][::-1].copy()
+    back[-fade:] *= np.linspace(1, 0, fade)
+    save_wav("undo", back, 0.4, rate)
+    slow = np.interp(np.arange(0, land.size - 1, 0.62), np.arange(land.size), land)
+    save_wav("add_box", slow, 0.7, rate)
+
+
 def make_click():
     """按钮点击：很轻、很短的一声「嗒」，比拿起声更高、更薄。"""
     rate = 48000
@@ -459,6 +511,7 @@ def main():
     for shade in json.loads((ASSETS / "Config/shade_table.json").read_text())["shades"]:
         draw_lipstick(shade)
     draw_lipstick_mask()
+    draw_hidden_lipstick()
     draw_box()
     draw_effects()
     draw_icons()
@@ -466,6 +519,8 @@ def main():
     draw_background()
     cut_recordings()
     make_click()
+    make_reveal()
+    make_from_land()
 
 
 if __name__ == "__main__":

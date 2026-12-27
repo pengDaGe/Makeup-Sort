@@ -31,21 +31,24 @@ namespace MakeupSort.Core
         /// <summary>忽略盒子顺序的盘面标识。相同标识的盘面等价。</summary>
         public static string GetCanonicalKey(BoardState state)
         {
-            // 每件 4 位，一盒最多 4 件，正好放进一个 char。
-            var codes = new char[state.BoxCount];
+            // 每件色号 4 位，揭晓状态另占低位，两段拼成一盒的标识后再排序。
+            var codes = new string[state.BoxCount];
             for (var i = 0; i < codes.Length; i++)
             {
-                var code = 0;
-                foreach (var shade in state.RawBox(i))
+                var shades = 0;
+                var flags = 0;
+                var box = state.RawBox(i);
+                for (var j = 0; j < box.Length; j++)
                 {
-                    code = (code << 4) | shade;
+                    shades = (shades << 4) | box[j];
+                    flags = (flags << 1) | (state.IsRevealed(i, j) ? 1 : 0);
                 }
 
-                codes[i] = (char)code;
+                codes[i] = ((char)shades).ToString() + (char)flags;
             }
 
-            Array.Sort(codes);
-            return new string(codes);
+            Array.Sort(codes, StringComparer.Ordinal);
+            return string.Concat(codes);
         }
 
         static SolveResult Search(BoardState start, SolverBudget budget, bool shortest)

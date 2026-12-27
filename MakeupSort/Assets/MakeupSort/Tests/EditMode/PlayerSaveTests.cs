@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -107,6 +108,36 @@ namespace MakeupSort.Core.Tests
             Assert.That(reopened.HasSeenHint("hint.level2"), Is.False);
             Assert.That(reopened.Settings.sfxEnabled, Is.False);
             Assert.That((reopened.LastLevelId, reopened.LastSeed), Is.EqualTo((4, 400123)));
+        }
+
+        [Test]
+        public void ToolUse_SpendsFreeUseThenCoinsAndKeepsTheMatch()
+        {
+            var save = Open("a");
+            var match = new ActiveMatch
+            {
+                LevelId = 4,
+                Boxes = new[] { new[] { 1, 2 }, new[] { 2, 1 }, Array.Empty<int>() },
+                Hidden = Array.Empty<int>(),
+                History = Array.Empty<MatchStep>(),
+                Undo = Array.Empty<MatchBoard>(),
+                HintFrom = -1,
+                HintTo = -1
+            };
+
+            Assert.That(save.GetToolPrice("undo", 0), Is.Zero);
+            Assert.That(save.TryUseTool("undo", 0, match), Is.True);
+            Assert.That(save.Balance, Is.EqualTo(300));
+            Assert.That(save.HasFreeTool("undo"), Is.False);
+
+            var reopened = Open("a");
+            Assert.That(reopened.ActiveMatch.LevelId, Is.EqualTo(4));
+            Assert.That(reopened.GetToolPrice("undo", 0), Is.EqualTo(40));
+            Assert.That(reopened.TryUseTool("undo", 0, match), Is.True);
+            Assert.That(reopened.Balance, Is.EqualTo(260));
+
+            reopened.RecordWin(4, "Normal");
+            Assert.That(Open("a").ActiveMatch, Is.Null);
         }
 
         [Test]

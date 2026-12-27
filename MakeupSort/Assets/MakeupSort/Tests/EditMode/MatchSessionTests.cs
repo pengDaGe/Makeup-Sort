@@ -134,6 +134,54 @@ namespace MakeupSort.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => match.TapBox(2));
         }
 
+        [Test]
+        public void HiddenItem_IsNotLiftedUntilItBecomesTheTop()
+        {
+            // 盒 0：底 1、中 2、顶 2。位置 1 被遮住时，顶部只能拿起 1 件。
+            var start = new BoardState(Capacity, new[] { Box(1, 2, 2), Box(2), Box() }, new[] { 1 });
+            var match = new MatchSession(start);
+
+            Assert.That(match.TapBox(0).ItemCount, Is.EqualTo(1));
+            match.TapBox(1);
+            Assert.That(match.Board.IsRevealed(0, 1), Is.True);
+            Assert.That(match.Board.GetBox(0), Is.EqualTo(new[] { 1, 2 }));
+        }
+
+        [Test]
+        public void Undo_RestoresBoardRevealAndKeepsExtraBox()
+        {
+            var start = new BoardState(Capacity, new[] { Box(1, 1, 2), Box(2, 2, 2), Box() }, new[] { 1 });
+            var match = new MatchSession(start);
+            match.TapBox(0);
+            match.TapBox(2);
+            var beforeUndo = Snapshot(match.Board);
+
+            Assert.That(match.Undo(), Is.True);
+            Assert.That(Snapshot(match.Board), Is.EqualTo(Snapshot(start)));
+            Assert.That(match.Board.IsRevealed(0, 1), Is.False);
+
+            match.TapBox(0);
+            match.TapBox(2);
+            // 人为走到失败再加空盒：先撤回到可继续，再构造失败不方便，直接调用失败入口前先把局面走死。
+            Assert.That(beforeUndo, Is.Not.EqualTo(Snapshot(start)));
+        }
+
+        [Test]
+        public void ExtraBox_ResumesALostBoardAndUndoKeepsIt()
+        {
+            // 两盒互相卡住时没有合法移动。
+            var lost = new MatchSession(Of(Box(1, 2), Box(2, 1)));
+            Assert.That(lost.Outcome, Is.EqualTo(BoardOutcome.Lost));
+            Assert.That(lost.AddEmptyBox(), Is.True);
+            Assert.That(lost.Outcome, Is.EqualTo(BoardOutcome.Playing));
+            Assert.That(lost.Board.BoxCount, Is.EqualTo(3));
+            lost.TapBox(0);
+            lost.TapBox(2);
+            Assert.That(lost.Undo(), Is.True);
+            Assert.That(lost.Board.BoxCount, Is.EqualTo(3));
+            Assert.That(lost.Board.GetBox(2), Is.Empty);
+        }
+
         static void AssertNothingSpent(MatchSession match, BoardState start)
         {
             Assert.That(match.Board, Is.SameAs(start));

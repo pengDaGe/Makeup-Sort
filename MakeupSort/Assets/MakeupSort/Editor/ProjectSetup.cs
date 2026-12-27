@@ -248,6 +248,7 @@ namespace MakeupSort.Editor
                 softSprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_") + "_soft")
             }).ToArray();
             skin.lipstickMask = LoadArt("lipstick_mask");
+            skin.lipstickHidden = LoadArt("lipstick_hidden");
             skin.itemShadow = LoadArt("item_shadow");
             skin.boxBack = LoadArt("box_back");
             skin.boxFront = LoadArt("box_front");
@@ -261,6 +262,8 @@ namespace MakeupSort.Editor
             skin.iconBack = LoadArt("icon_back");
             skin.iconSettings = LoadArt("icon_settings");
             skin.iconRestart = LoadArt("icon_restart");
+            skin.iconUndo = LoadArt("icon_undo");
+            skin.iconHint = LoadArt("icon_hint");
             skin.iconLock = LoadArt("icon_lock");
             skin.iconCheck = LoadArt("icon_check");
             skin.iconGift = LoadArt("icon_gift");
@@ -275,6 +278,9 @@ namespace MakeupSort.Editor
             skin.reject = LoadAudio("reject");
             skin.levelComplete = LoadAudio("level_complete");
             skin.click = LoadAudio("click");
+            skin.reveal = LoadAudio("reveal");
+            skin.undo = LoadAudio("undo");
+            skin.addBox = LoadAudio("add_box");
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssetIfDirty(skin);
             return skin;

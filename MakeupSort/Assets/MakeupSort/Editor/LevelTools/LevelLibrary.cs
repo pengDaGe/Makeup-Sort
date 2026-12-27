@@ -50,6 +50,29 @@ namespace MakeupSort.LevelTools
             Debug.Log($"已生成 {levels.Length} 关。");
         }
 
+        /// <summary>给需要遮盖的关挂上问号。盘面和种子保持入库时的值。</summary>
+        [MenuItem("Makeup Sort/Apply Hidden Covers")]
+        public static void ApplyHiddenCovers()
+        {
+            var table = LoadLevelTable();
+            foreach (var spec in LevelCurve.All.Where(item => item.HiddenCount > 0))
+            {
+                var level = LoadLevel(spec.LevelId);
+                var boxes = level.Boxes;
+                var seed = level.Seed;
+                HiddenCover.Apply(level, table);
+                if (level.Seed != seed || !level.Boxes.Select((box, i) => box.SequenceEqual(boxes[i])).All(same => same))
+                {
+                    throw new InvalidOperationException($"第 {spec.LevelId} 关的盘面或种子被改动了。");
+                }
+
+                SaveLevel(level, table);
+            }
+
+            AssetDatabase.Refresh();
+            Debug.Log("遮盖已写入。");
+        }
+
         /// <summary>审核已入库的 30 关，任何一关不通过都会抛出异常，可用来阻止出包。</summary>
         [MenuItem("Makeup Sort/Validate All Levels")]
         public static void ValidateAll()
