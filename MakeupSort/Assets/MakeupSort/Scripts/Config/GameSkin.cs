@@ -34,6 +34,10 @@ namespace MakeupSort.Runtime
         public Sprite iconRestart;
         public Sprite iconLock;
         public Sprite iconCheck;
+        public Sprite iconGift;
+
+        /// <summary>自带颜色，不要再染色。</summary>
+        public Sprite iconCoin;
 
         /// <summary>How to Play 三页插图，按页码排列。</summary>
         public Sprite[] guides = Array.Empty<Sprite>();

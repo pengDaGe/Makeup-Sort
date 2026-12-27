@@ -42,6 +42,11 @@ namespace MakeupSort.Runtime
         {
         }
 
+        /// <summary>页面正在显示时，备份带来了新的进度或金币。</summary>
+        internal virtual void OnSaveChanged()
+        {
+        }
+
         protected virtual void OnClose()
         {
         }

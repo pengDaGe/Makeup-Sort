@@ -53,6 +53,8 @@ MonoBehaviour:
   iconRestart: {fileID: 21300000, guid: 46f9cc416b1214e08b87615addba50ac, type: 3}
   iconLock: {fileID: 21300000, guid: 1985a36c72ebd488497634a2bae4c95a, type: 3}
   iconCheck: {fileID: 21300000, guid: 22de6dcc73d4e4dc2a4c1da6df81f62c, type: 3}
+  iconGift: {fileID: 21300000, guid: 472fca0d9b59b49329a2df77ca1e0651, type: 3}
+  iconCoin: {fileID: 21300000, guid: c9da2d6df1edd4548b943659f9bf5c7b, type: 3}
   guides:
   - {fileID: 21300000, guid: e9f5fd3fe75784806b4ce99226ae6952, type: 3}
   - {fileID: 21300000, guid: 8dce37ab718cb4009a217c1ce66ccf96, type: 3}

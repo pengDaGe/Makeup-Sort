@@ -37,7 +37,6 @@ namespace MakeupSort.Core.Tests
             Assert.That(level.Boxes.Count(box => box.Length == 0), Is.EqualTo(expected.Empty));
             Assert.That(level.Boxes.Length, Is.EqualTo(expected.Shades + expected.Empty));
             Assert.That(level.Capacity, Is.EqualTo(4));
-            Assert.That(level.RequiresPurchase, Is.EqualTo(levelId > 10));
         }
 
         /// <summary>同一份关卡表重新生成，得到的文件必须逐字相同。手工改过的关需要从这里排除。</summary>
@@ -88,7 +87,6 @@ namespace MakeupSort.Core.Tests
             AssertRejected(level => level.Witness[0].K++);
             AssertRejected(level => level.Witness = level.Witness.Take(level.Witness.Length - 1).ToArray());
             AssertRejected(level => level.HiddenMask = new[] { 1 });
-            AssertRejected(level => level.RequiresPurchase = true);
             AssertRejected(level => level.EmptyBoxCount = 2);
             AssertRejected(level => level.Boxes[0] = Box(1, 1, 1, 1, 1));
             AssertRejected(level => level.Boxes = new[] { Box(1, 1, 1, 1), Box(2, 2, 2, 2), Box() });

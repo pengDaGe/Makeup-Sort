@@ -1,0 +1,5 @@
+{
+  "start": 300,
+  "levelRewards": {"Normal":20,"Hard":50,"SuperHard":80},
+  "milestones": {"3":50,"5":50,"10":100,"20":150}
+}

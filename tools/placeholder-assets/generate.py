@@ -242,7 +242,7 @@ def draw_effects():
     c.save("soft_shadow")
 
 
-# ---------- 图标。24×24 pt 白色线条，颜色在客户端里给 ----------
+# ---------- 图标。24×24 pt 白色线条，颜色在客户端里给。金币自带颜色 ----------
 
 def segment(c, x0, y0, x1, y1, half_width):
     """圆头线段的有符号距离。"""
@@ -277,11 +277,32 @@ def draw_icons():
         legs = np.minimum(segment(c, 7.9, 9.2, 7.9, 12, 1.05), segment(c, 16.1, 9.2, 16.1, 12, 1.05))
         return np.minimum.reduce([round_rect(c, 5, 11, 19, 21, 2.6), shackle, legs])
 
+    def gift(c):
+        bow = np.minimum(np.abs(np.hypot((c.x - 8.6) / 1.25, c.y - 5.4) - 2.3), np.abs(np.hypot((c.x - 15.4) / 1.25, c.y - 5.4) - 2.3)) - 0.85
+        gap = 0.7 - np.abs(c.x - 12)
+        lid = np.maximum(round_rect(c, 3, 8.2, 21, 12.2, 1.2), gap)
+        box = np.maximum(round_rect(c, 4.4, 13.2, 19.6, 21.4, 1.6), gap)
+        return np.minimum.reduce([bow, lid, box])
+
     save("back", lambda c: np.minimum(segment(c, 14.8, 5.5, 8.6, 12, 1.2), segment(c, 8.6, 12, 14.8, 18.5, 1.2)))
     save("check", lambda c: np.minimum(segment(c, 5.5, 12.6, 10.2, 17.2, 1.5), segment(c, 10.2, 17.2, 18.8, 7.2, 1.5)))
     save("settings", settings)
     save("restart", restart)
     save("lock", lock)
+    save("gift", gift)
+    draw_coin()
+
+
+def draw_coin():
+    """Design.md 的 coin.gold：香槟金主体加深玫瑰描边，中间压一颗心。"""
+    gold, edge = (0xD4 / 255, 0xAF / 255, 0x77 / 255), (0x8C / 255, 0x5A / 255, 0x62 / 255)
+    c = Canvas(24, 24)
+    radius = np.hypot(c.x - 12, c.y - 12)
+    c.paint(edge, fill(radius - 11))
+    c.paint(gold, fill(radius - 9.6))
+    c.paint((0.98, 0.91, 0.76), fill(np.abs(radius - 8) - 0.45) * 0.9)
+    c.paint(edge, fill(pattern_distance(c, "pattern_heart", 12, 12.2, 4.6)))
+    c.save("icon_coin")
 
 
 # ---------- How to Play 插图。直接用上面导出的口红和盒子拼成 ----------

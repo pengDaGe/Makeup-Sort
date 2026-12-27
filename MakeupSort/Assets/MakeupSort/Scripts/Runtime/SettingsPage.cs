@@ -18,6 +18,7 @@ namespace MakeupSort.Runtime
         readonly List<PressButton> rows = new List<PressButton>();
         Action refresh = () => { };
         UiContext ui;
+        GameApp app;
 
         public PressButton BackButton { get; private set; }
 
@@ -25,28 +26,28 @@ namespace MakeupSort.Runtime
         public IReadOnlyList<PressButton> Rows => rows;
 
         /// <summary>条目文案，与 Rows 一一对应。</summary>
-        public IReadOnlyList<string> RowTitles => rows.Select(row => row.name).ToArray();
+        public IReadOnlyList<string> RowTitles => rows.Select(row => row.Body.Find("Label").GetComponent<Text>().text).ToArray();
 
         internal static SettingsPage Create(Transform parent, UiContext ui, GameApp app)
         {
             var page = Create<SettingsPage>(parent);
             page.ui = ui;
+            page.app = app;
             page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.Skin.displayFont, 22, app.Back, out var title);
-            title.text = "Settings";
+            title.text = ui.Strings.Get("settings.title");
 
             var settings = ui.Settings;
             var play = page.AddGroup("Play", -76f, 4);
-            page.AddSwitch(play, "Sound", () => settings.sfxEnabled, on => settings.sfxEnabled = on);
-            page.AddSwitch(play, "Haptics", () => settings.hapticsEnabled, on => settings.hapticsEnabled = on);
+            page.AddSwitch(play, "settings.sound", () => settings.sfxEnabled, on => settings.sfxEnabled = on);
+            page.AddSwitch(play, "settings.haptics", () => settings.hapticsEnabled, on => settings.hapticsEnabled = on);
             page.AddMoveSpeed(play);
-            page.AddSwitch(play, "Color Assist", () => settings.colorBlindAssistEnabled, on => settings.colorBlindAssistEnabled = on);
+            page.AddSwitch(play, "settings.colorAssist", () => settings.colorBlindAssistEnabled, on => settings.colorBlindAssistEnabled = on);
 
-            var more = page.AddGroup("More", -76f - 4 * RowHeight - 20f, 3);
-            page.AddLink(more, "How to Play", app.OpenGuide);
+            var more = page.AddGroup("More", -76f - 4 * RowHeight - 20f, 2);
+            page.AddLink(more, "settings.howToPlay", app.OpenGuide);
 
-            // 恢复购买在里程碑 7 接商店，隐私政策在里程碑 8 接网页，之前保持不可点。
-            page.AddLink(more, "Restore Purchases", null);
-            page.AddLink(more, "Privacy Policy", null);
+            // 里程碑 12 接网页，之前保持不可点。
+            page.AddLink(more, "settings.privacy", null);
             return page;
         }
 
@@ -67,13 +68,13 @@ namespace MakeupSort.Runtime
             return group;
         }
 
-        PressButton AddRow(RectTransform group, string title)
+        PressButton AddRow(RectTransform group, string textId)
         {
             var index = group.GetComponentsInChildren<PressButton>(true).Length;
-            var row = PressButton.Create(group, title);
+            var row = PressButton.Create(group, textId);
             UiKit.Place((RectTransform)row.transform, new Vector2(0.5f, 1f), new Vector2(0f, -index * RowHeight), new Vector2(PanelWidth, RowHeight));
             var label = UiKit.AddText(row.Body, "Label", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
-            label.text = title;
+            label.text = ui.Strings.Get(textId);
             label.alignment = TextAnchor.MiddleLeft;
             UiKit.Stretch(label.rectTransform);
             label.rectTransform.offsetMin = new Vector2(RowPadding, 0f);
@@ -81,9 +82,9 @@ namespace MakeupSort.Runtime
             return row;
         }
 
-        void AddSwitch(RectTransform group, string title, Func<bool> get, Action<bool> set)
+        void AddSwitch(RectTransform group, string textId, Func<bool> get, Action<bool> set)
         {
-            var row = AddRow(group, title);
+            var row = AddRow(group, textId);
             var track = UiKit.AddPanel(row.Body, "Track", ui.Skin, UiColors.Accent, 15f);
             UiKit.Place(track.rectTransform, RightMiddle, new Vector2(-RowPadding, 0f), new Vector2(52f, 30f));
             var knob = UiKit.AddPanel(track.transform, "Knob", ui.Skin, Color.white, 12f).rectTransform;
@@ -95,6 +96,7 @@ namespace MakeupSort.Runtime
             UiKit.Connect(row, ui, () =>
             {
                 set(!get());
+                app.Save.SaveLocalState();
                 refresh();
             });
         }
@@ -104,12 +106,12 @@ namespace MakeupSort.Runtime
         {
             const float optionWidth = 74f;
             var settings = ui.Settings;
-            var row = AddRow(group, "Move Speed");
+            var row = AddRow(group, "settings.moveSpeed");
             var track = UiKit.AddPanel(row.Body, "Track", ui.Skin, UiColors.PanelStroke, 12f);
             UiKit.Place(track.rectTransform, RightMiddle, new Vector2(-RowPadding, 0f), new Vector2(2f * optionWidth + 6f, 34f));
             var thumb = UiKit.AddPanel(track.transform, "Thumb", ui.Skin, UiColors.Accent, 10f).rectTransform;
-            var slow = AddOption("Default", 0f);
-            var fast = AddOption("Fast", 1f);
+            var slow = AddOption("settings.moveSpeed.default", 0f);
+            var fast = AddOption("settings.moveSpeed.fast", 1f);
             refresh += () =>
             {
                 var isFast = settings.fastMoveEnabled;
@@ -120,22 +122,23 @@ namespace MakeupSort.Runtime
             UiKit.Connect(row, ui, () =>
             {
                 settings.fastMoveEnabled = !settings.fastMoveEnabled;
+                app.Save.SaveLocalState();
                 refresh();
             });
 
-            Text AddOption(string text, float side)
+            Text AddOption(string textId, float side)
             {
-                var label = UiKit.AddText(track.transform, text, ui.Skin.bodyFont, 14, UiColors.TextPrimary);
-                label.text = text;
+                var label = UiKit.AddText(track.transform, textId, ui.Skin.bodyFont, 14, UiColors.TextPrimary);
+                label.text = ui.Strings.Get(textId);
                 UiKit.Place(label.rectTransform, new Vector2(side, 0.5f), new Vector2(side > 0f ? -3f : 3f, 0f), new Vector2(optionWidth, 28f));
                 return label;
             }
         }
 
         /// <summary>进入下一级的条目。onClick 为空表示还没接上，显示为不可点。</summary>
-        void AddLink(RectTransform group, string title, Action onClick)
+        void AddLink(RectTransform group, string textId, Action onClick)
         {
-            var row = AddRow(group, title);
+            var row = AddRow(group, textId);
             var arrow = UiKit.AddImage(row.Body, "Arrow", UiColors.TextMuted, ui.Skin.iconBack).rectTransform;
             UiKit.Place(arrow, RightMiddle, new Vector2(-RowPadding, 0f), new Vector2(18f, 18f));
             arrow.pivot = new Vector2(0.5f, 0.5f);

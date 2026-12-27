@@ -15,17 +15,16 @@ namespace MakeupSort.Runtime
     public sealed class LevelPage : Page, IPointerClickHandler
     {
         const float HintSeconds = 3f;
+        const float IntroSeconds = 3f;
 
         readonly ComboPitch combo = new ComboPitch();
-
-        // 只在本次运行内记住。跨启动保存在里程碑 7 的存档里接上。
-        readonly HashSet<int> seenHints = new HashSet<int>();
 
         UiContext ui;
         GameApp app;
         LevelCatalog catalog;
         BoardView board;
         Text title;
+        Text introText;
         Text hintText;
         Move? hintMove;
 
@@ -33,6 +32,8 @@ namespace MakeupSort.Runtime
         int? landingBox;
         Coroutine hintTimer;
         Coroutine winTimer;
+        Coroutine introTimer;
+        WinReward reward;
 
         public LevelData Level { get; private set; }
 
@@ -56,6 +57,11 @@ namespace MakeupSort.Runtime
 
         public PressButton SettingsButton { get; private set; }
 
+        public CoinBadge Coins { get; private set; }
+
+        /// <summary>难关开局时关卡号下方的难度和奖励，没有时为空字符串。</summary>
+        public string Intro => introText.text;
+
         /// <summary>正在显示的教学提示，没有时为空字符串。</summary>
         public string Hint => hintText.text;
 
@@ -69,7 +75,7 @@ namespace MakeupSort.Runtime
             return page;
         }
 
-        /// <summary>从设置或买断页返回：盘面照旧，被打断的动画直接到结果。</summary>
+        /// <summary>从设置页返回：盘面照旧，被打断的动画直接到结果。</summary>
         protected override void OnOpen()
         {
             if (Session == null)
@@ -77,7 +83,9 @@ namespace MakeupSort.Runtime
                 return;
             }
 
+            Coins.Show(app.Save.Balance);
             ShowBoard();
+            introText.text = "";
             if (Hint.Length > 0)
             {
                 hintTimer = StartCoroutine(HideHintLater());
@@ -89,6 +97,8 @@ namespace MakeupSort.Runtime
                 ShowResult();
             }
         }
+
+        internal override void OnSaveChanged() => Coins.RollTo(app.Save.Balance);
 
         /// <summary>离开页面会停掉所有协程，这里把等它们收尾的状态一并清掉。</summary>
         protected override void OnClose()
@@ -106,10 +116,14 @@ namespace MakeupSort.Runtime
         {
             Level = catalog.LoadLevel(levelId);
             Session = new MatchSession(Level.CreateBoard());
-            title.text = $"Level {levelId}";
+            reward = default;
+            Coins.Show(app.Save.Balance);
+            app.Save.RememberLevel(levelId, Level.Seed);
+            title.text = ui.Strings.Get("level.title", levelId);
             CancelMotion();
             Result.Hide();
             HideHint();
+            ShowIntro();
             ShowBoard();
             ShowHintIfNew();
             RefreshHighlights();
@@ -183,7 +197,7 @@ namespace MakeupSort.Runtime
                     if (tap.Outcome == BoardOutcome.Won)
                     {
                         // 先记进度再播表现，中途离开也算通关。
-                        app.Progress.Clear(Level.LevelId);
+                        reward = app.Save.RecordWin(Level.LevelId, Level.Difficulty);
                     }
 
                     var pitch = combo.Next(Time.time);
@@ -237,19 +251,53 @@ namespace MakeupSort.Runtime
 
         void ShowResult()
         {
-            var subtitle = $"Level {Level.LevelId}";
+            var strings = ui.Strings;
+            var home = strings.Get("common.home");
+            Coins.RollTo(app.Save.Balance);
             if (Session.Outcome == BoardOutcome.Lost)
             {
-                Result.Show("No More Moves", subtitle, "Retry", Retry, "Home", app.GoHome);
+                Result.Show(strings.Get("result.lost"), title.text, default, strings.Get("result.retry"), Retry, home, app.GoHome);
             }
             else if (Level.LevelId < catalog.LevelCount)
             {
-                Result.Show("Level Complete", subtitle, "Next Level", () => app.OpenLevel(Level.LevelId + 1), "Home", app.GoHome);
+                Result.Show(strings.Get("result.won"), title.text, reward, strings.Get("result.next"), OpenNextLevel, home, app.GoHome);
             }
             else
             {
-                Result.Show("Level Complete", subtitle, "Home", app.GoHome);
+                Result.Show(strings.Get("result.won"), title.text, reward, home, app.GoHome);
             }
+        }
+
+        void OpenNextLevel()
+        {
+            // 通关时若写盘失败，在这里补记一次，否则下一关打不开。已经记过则没有影响。
+            app.Save.RecordWin(Level.LevelId, Level.Difficulty);
+            app.OpenLevel(Level.LevelId + 1);
+        }
+
+        /// <summary>难关开局时标明难度和奖励，几秒后收起。奖励已经领过就只写难度。</summary>
+        void ShowIntro()
+        {
+            if (introTimer != null)
+            {
+                StopCoroutine(introTimer);
+                introTimer = null;
+            }
+
+            introText.text = "";
+            if (ui.GetDifficultyName(Level.Difficulty) is string difficulty)
+            {
+                var coins = app.Save.GetPendingReward(Level.LevelId, Level.Difficulty);
+                introText.text = coins > 0 ? ui.Strings.Get("level.difficultyReward", difficulty, coins) : difficulty;
+                introTimer = StartCoroutine(HideIntroLater());
+            }
+        }
+
+        IEnumerator HideIntroLater()
+        {
+            yield return new WaitForSeconds(IntroSeconds);
+            introTimer = null;
+            introText.text = "";
         }
 
         void RefreshHighlights()
@@ -272,14 +320,14 @@ namespace MakeupSort.Runtime
 
         void ShowHintIfNew()
         {
-            if (seenHints.Contains(Level.LevelId)
-                || !TutorialHints.TryFind(Level, Session.Board, Session.History.Count, out var hint))
+            if (!TutorialHints.TryFind(Level, Session.Board, Session.History.Count, out var hint)
+                || app.Save.HasSeenHint(hint.TextId))
             {
                 return;
             }
 
-            seenHints.Add(Level.LevelId);
-            hintText.text = hint.Text;
+            app.Save.MarkHintSeen(hint.TextId);
+            hintText.text = ui.Strings.Get(hint.TextId);
             hintMove = hint.Move;
             hintTimer = StartCoroutine(HideHintLater());
         }
@@ -313,12 +361,21 @@ namespace MakeupSort.Runtime
             var skin = ui.Skin;
             HomeButton = UiKit.AddTopBar(transform, ui, skin.titleFont, 20, app.GoHome, out title);
 
+            // 右侧要放余额和两个按钮，关卡号靠左，数字变长也不会相碰。
+            var topLeft = new Vector2(0f, 1f);
+            title.alignment = TextAnchor.MiddleLeft;
+            UiKit.Place(title.rectTransform, topLeft, new Vector2(70f, -8f), new Vector2(120f, 44f));
+            introText = UiKit.AddText(transform, "Intro", skin.bodyFont, 13, UiColors.TextPrimary);
+            introText.alignment = TextAnchor.MiddleLeft;
+            UiKit.Place(introText.rectTransform, topLeft, new Vector2(70f, -44f), new Vector2(240f, 18f));
+
             var topRight = Vector2.one;
             var iconSize = new Vector2(44f, 44f);
             SettingsButton = UiKit.AddIconButton(transform, "Settings", ui, skin.iconSettings, app.OpenSettings);
             UiKit.Place((RectTransform)SettingsButton.transform, topRight, new Vector2(-16f, -8f), iconSize);
             RetryButton = UiKit.AddIconButton(transform, "Retry", ui, skin.iconRestart, Retry);
             UiKit.Place((RectTransform)RetryButton.transform, topRight, new Vector2(-68f, -8f), iconSize);
+            Coins = CoinBadge.Create(transform, ui, topRight, new Vector2(-120f, -13f));
 
             hintText = UiKit.AddText(transform, "Hint", skin.bodyFont, 15, UiColors.TextPrimary);
             UiKit.Place(hintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(358f, 44f));

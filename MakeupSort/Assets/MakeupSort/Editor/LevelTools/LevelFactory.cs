@@ -115,8 +115,7 @@ namespace MakeupSort.LevelTools
                 TargetBand = entry.TargetBand,
                 Witness = witness.Select(m => new WitnessStep { From = m.From, To = m.To, K = m.Count }).ToArray(),
                 Seed = seed,
-                Reward = new LevelReward { Type = LevelReward.Complete },
-                RequiresPurchase = spec.RequiresPurchase
+                Reward = new LevelReward { Type = LevelReward.Complete }
             };
         }
 

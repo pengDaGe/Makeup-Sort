@@ -1,4 +1,5 @@
 using System;
+using MakeupSort.Core;
 using UnityEngine;
 
 namespace MakeupSort.Runtime

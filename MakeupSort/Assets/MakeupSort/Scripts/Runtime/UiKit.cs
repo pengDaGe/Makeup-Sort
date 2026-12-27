@@ -1,3 +1,4 @@
+using MakeupSort.Core;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -45,6 +46,15 @@ namespace MakeupSort.Runtime
         public GameSkin Skin;
         public PlaySettings Settings;
         public GameFeedback Feedback;
+        public StringTable Strings;
+
+        /// <summary>难度名称。普通关不标难度，返回 null。</summary>
+        public string GetDifficultyName(string difficulty) => difficulty switch
+        {
+            "Hard" => Strings.Get("level.hard"),
+            "SuperHard" => Strings.Get("level.superHard"),
+            _ => null
+        };
     }
 
     enum ButtonStyle

@@ -27,6 +27,5 @@
     {"from":0,"to":2,"k":2}
   ],
   "seed": 200008,
-  "reward": {"type":"complete"},
-  "requiresPurchase": false
+  "reward": {"type":"complete"}
 }

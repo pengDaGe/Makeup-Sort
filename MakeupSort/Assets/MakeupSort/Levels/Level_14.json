@@ -41,6 +41,5 @@
     {"from":3,"to":5,"k":3}
   ],
   "seed": 1400011,
-  "reward": {"type":"complete"},
-  "requiresPurchase": true
+  "reward": {"type":"complete"}
 }

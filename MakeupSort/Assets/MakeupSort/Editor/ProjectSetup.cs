@@ -16,13 +16,15 @@ using UnityEngine.UI;
 namespace MakeupSort.Editor
 {
     /// <summary>
-    /// 锁定工程设置，搭建启动场景和随包关卡目录，并导出模拟器包。
+    /// 锁定工程设置，搭建启动场景和随包数据目录，并导出 Xcode 工程。
     /// </summary>
     public static class ProjectSetup
     {
         const string BootScenePath = "Assets/MakeupSort/Scenes/Boot.unity";
         const string CatalogPath = "Assets/MakeupSort/Config/LevelCatalog.asset";
         const string ShadeTablePath = "Assets/MakeupSort/Config/shade_table.json";
+        const string EconomyPath = "Assets/MakeupSort/Config/economy.json";
+        const string StringsPath = "Assets/MakeupSort/Config/strings.json";
         const string SkinPath = "Assets/MakeupSort/Config/GameSkin.asset";
         const string ArtFolder = "Assets/MakeupSort/Art";
         const string FontFolder = "Assets/MakeupSort/Fonts";
@@ -154,8 +156,10 @@ namespace MakeupSort.Editor
             }
 
             catalog.SetSources(
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ShadeTablePath),
-                LevelCurve.All.Select(spec => AssetDatabase.LoadAssetAtPath<TextAsset>(LevelLibrary.GetLevelPath(spec.LevelId))).ToArray());
+                LoadRequired<TextAsset>(ShadeTablePath),
+                LoadRequired<TextAsset>(EconomyPath),
+                LoadRequired<TextAsset>(StringsPath),
+                LevelCurve.All.Select(spec => LoadRequired<TextAsset>(LevelLibrary.GetLevelPath(spec.LevelId))).ToArray());
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
             return catalog;
@@ -259,6 +263,8 @@ namespace MakeupSort.Editor
             skin.iconRestart = LoadArt("icon_restart");
             skin.iconLock = LoadArt("icon_lock");
             skin.iconCheck = LoadArt("icon_check");
+            skin.iconGift = LoadArt("icon_gift");
+            skin.iconCoin = LoadArt("icon_coin");
             skin.guides = new[] { LoadArt("guide_1"), LoadArt("guide_2"), LoadArt("guide_3") };
             skin.displayFont = LoadRequired<Font>($"{FontFolder}/PlayfairDisplay-SemiBold.ttf");
             skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");

@@ -1,9 +1,6 @@
-using System;
-
-namespace MakeupSort.Runtime
+namespace MakeupSort.Core
 {
-    /// <summary>设置页里的开关，默认值见技术文档第 3.6 节。不影响规则结果。存档在里程碑 7 接上。</summary>
-    [Serializable]
+    /// <summary>设置页里的开关，默认值见技术文档第 3.6 节。不影响规则结果，只存在本机，不备份。</summary>
     public sealed class PlaySettings
     {
         public bool sfxEnabled = true;

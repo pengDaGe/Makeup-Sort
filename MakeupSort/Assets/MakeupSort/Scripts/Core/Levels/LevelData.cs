@@ -42,8 +42,6 @@ namespace MakeupSort.Core
 
         public LevelReward Reward { get; set; }
 
-        public bool RequiresPurchase { get; set; }
-
         public BoardState CreateBoard() => new BoardState(Capacity, Boxes);
 
         public IReadOnlyList<Move> GetWitnessMoves() => Witness.Select(s => new Move(s.From, s.To, s.K)).ToArray();

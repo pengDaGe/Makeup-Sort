@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace MakeupSort.Runtime.Tests
 {
-    /// <summary>页面流：启动、首页、设置、How to Play、买断入口和结算去向。点击都走射线检测。</summary>
+    /// <summary>页面流：启动、首页、设置、How to Play、金币显示和结算去向。点击都走射线检测。</summary>
     public sealed class PageFlowTests
     {
         GameApp app;
@@ -30,14 +30,12 @@ namespace MakeupSort.Runtime.Tests
         public void RestoreClock() => Time.captureDeltaTime = 0f;
 
         [UnityTest]
-        public IEnumerator Home_ShowsProgressAndFourLevelStates()
+        public IEnumerator Home_ShowsProgressAndThreeLevelStates()
         {
             Assert.That(app.Home.ProgressText, Is.EqualTo("Level 1 / 30"));
             Assert.That(app.Home.LevelButtons.Count, Is.EqualTo(30));
-            for (var id = 1; id <= 3; id++)
-            {
-                app.Progress.Clear(id);
-            }
+            Assert.That(app.Home.Coins.AmountText, Is.EqualTo("300"));
+            BootScene.ClearThrough(3);
 
             yield return Tap(app.Home.SettingsButton);
             yield return Tap(app.SettingsPage.BackButton);
@@ -45,8 +43,11 @@ namespace MakeupSort.Runtime.Tests
             Assert.That(app.Home.ProgressText, Is.EqualTo("Level 4 / 30"));
             AssertMarks(1, cleared: true);
             AssertMarks(4, ring: true);
-            AssertMarks(5);
+            AssertMarks(5, locked: true);
             AssertMarks(11, locked: true);
+            Assert.That(app.Home.Coins.AmountText, Is.EqualTo("410"));
+            Assert.That(LevelsWith("Gift"), Is.EqualTo(new[] { 5, 10, 20 }), "第 3 关的礼物已经领过。");
+            Assert.That(LevelsWith("Difficulty"), Is.EqualTo(new[] { 10, 14, 18, 22, 25, 26, 28, 29 }));
             Assert.That(app.Home.LevelButtons[4].interactable, Is.False);
             Assert.That(app.Home.LevelButtons[10].GetComponentInChildren<Text>().text, Is.EqualTo("11"));
 
@@ -60,7 +61,7 @@ namespace MakeupSort.Runtime.Tests
         [UnityTest]
         public IEnumerator Continue_OpensTheCurrentLevelAndBackReturnsHome()
         {
-            app.Progress.Clear(1);
+            BootScene.ClearThrough(1);
             yield return Tap(app.Home.ContinueButton);
             Assert.That(app.Current, Is.SameAs(app.Level));
             Assert.That(app.Level.Level.LevelId, Is.EqualTo(2));
@@ -70,29 +71,63 @@ namespace MakeupSort.Runtime.Tests
             Assert.That(app.Current, Is.SameAs(app.Home));
         }
 
-        /// <summary>未买断时，付费关、Continue、Unlock 都到买断页，返回时回到来源页。</summary>
+        /// <summary>T9、M5：杀掉应用再打开，进度、金币、设置和已看过的提示都还在。</summary>
         [UnityTest]
-        public IEnumerator PaidLevels_LeadToThePaywall()
+        public IEnumerator Relaunch_KeepsProgressCoinsSettingsAndHints()
         {
-            for (var id = 1; id <= 10; id++)
-            {
-                app.Progress.Clear(id);
-            }
+            yield return Tap(app.Home.ContinueButton);
+            Assert.That(app.Level.Hint, Is.Not.Empty);
+            yield return PlayWitness();
+            yield return Tap(app.Level.SettingsButton);
+            yield return Tap(app.SettingsPage.Rows[2]);
 
-            foreach (var entry in new[] { app.Home.LevelButtons[10], app.Home.LevelButtons[29], app.Home.ContinueButton, app.Home.UnlockButton })
-            {
-                yield return Tap(entry);
-                Assert.That(app.Current, Is.SameAs(app.Paywall), entry.name);
-                yield return Tap(app.Paywall.BackButton);
-                Assert.That(app.Current, Is.SameAs(app.Home), entry.name);
-            }
+            yield return BootScene.Relaunch();
+            app = BootScene.App;
+            Assert.That(app.Home.ProgressText, Is.EqualTo("Level 2 / 30"));
+            Assert.That(app.Home.Coins.AmountText, Is.EqualTo("320"));
+            Assert.That(app.Settings.fastMoveEnabled, Is.True);
+            yield return Tap(app.Home.LevelButtons[0]);
+            Assert.That(app.Level.Hint, Is.Empty);
+        }
 
-            app.OwnsFullGame = true;
-            app.GoHome();
+        /// <summary>M21：对局中收到备份，盘面不动，余额刷新；回到首页看到合并后的进度。</summary>
+        [UnityTest]
+        public IEnumerator CloudDataArrivingMidGame_OnlyRefreshesCoins()
+        {
+            yield return Tap(app.Home.ContinueButton);
+            var board = app.Level.Session.Board;
+            var other = new PlayerRecord();
+            other.ClearedLevelIds.UnionWith(new[] { 1, 2 });
+            other.Income["start"] = 300;
+            other.Income["level:1"] = 20;
+            other.Income["level:2"] = 20;
+            BootScene.Cloud.Receive("save:other", other.ToJson());
+            yield return new WaitForSeconds(0.8f);
+
+            Assert.That(app.Level.Session.Board, Is.SameAs(board));
+            Assert.That(app.Level.Coins.AmountText, Is.EqualTo("340"));
+            yield return Tap(app.Level.HomeButton);
+            Assert.That(app.Home.ProgressText, Is.EqualTo("Level 3 / 30"));
+        }
+
+        /// <summary>M23 的写死文字检查：中文界面里除了主标题，不应出现英文单词。</summary>
+        [UnityTest]
+        public IEnumerator ChineseUi_HasNoHardCodedEnglish()
+        {
+            yield return BootScene.OpenHome(language: "zh-Hans-CN");
+            app = BootScene.App;
+            BootScene.ClearThrough(9);
+            app.OpenLevel(10);
             yield return BootScene.WaitForPage();
-            Assert.That(app.Home.UnlockButton.gameObject.activeSelf, Is.False);
-            yield return Tap(app.Home.LevelButtons[10]);
-            Assert.That(app.Level.Level.LevelId, Is.EqualTo(11));
+            Assert.That(app.Level.Intro, Is.EqualTo("困难 · 50 金币"));
+            yield return Win();
+
+            var english = new Page[] { app.Home, app.Level, app.SettingsPage, app.Guide }
+                .SelectMany(page => page.GetComponentsInChildren<Text>(true))
+                .Select(text => text.text)
+                .Where(text => !text.StartsWith("Makeup Sort"))
+                .Where(text => System.Text.RegularExpressions.Regex.IsMatch(text, "[A-Za-z]"));
+            Assert.That(english, Is.Empty);
         }
 
         [UnityTest]
@@ -100,8 +135,11 @@ namespace MakeupSort.Runtime.Tests
         {
             yield return Tap(app.Home.ContinueButton);
             yield return Win();
-            Assert.That(app.Progress.CurrentLevelId, Is.EqualTo(2));
+            Assert.That(app.Save.CurrentLevelId, Is.EqualTo(2));
             Assert.That(app.Level.Result.PrimaryText, Is.EqualTo("Next Level"));
+            Assert.That(app.Level.Result.CoinText, Is.EqualTo("+20"));
+            Assert.That(app.Level.Result.MilestoneText, Is.Null);
+            Assert.That(app.Level.Coins.AmountText, Is.EqualTo("320"));
 
             yield return Tap(app.Level.Result.SecondaryButton);
             Assert.That(app.Current, Is.SameAs(app.Home));
@@ -112,25 +150,38 @@ namespace MakeupSort.Runtime.Tests
             Assert.That(app.Level.Result.IsVisible, Is.False);
         }
 
+        /// <summary>M3：第 10 关之后直接进入第 11 关。难关显示难度和奖励，里程碑单独一行，重玩都不再出现。</summary>
         [UnityTest]
-        public IEnumerator Level10Win_NextGoesToThePaywallAndBackToTheResult()
+        public IEnumerator Level10Win_ShowsBothRewardsAndNextOpensLevel11()
         {
+            BootScene.ClearThrough(9);
             app.OpenLevel(10);
             yield return BootScene.WaitForPage();
+            Assert.That(app.Level.Intro, Is.EqualTo("Hard · 50 coins"));
             yield return Win();
-            yield return Tap(app.Level.Result.Button);
-            Assert.That(app.Current, Is.SameAs(app.Paywall));
+            Assert.That(app.Level.Intro, Is.Empty);
+            Assert.That(app.Level.Result.CoinText, Is.EqualTo("+50"));
+            Assert.That(app.Level.Result.MilestoneText, Is.EqualTo("Milestone +100"));
+            Assert.That(app.Level.Coins.AmountText, Is.EqualTo("730"));
 
-            yield return Tap(app.Paywall.BackButton);
+            yield return Tap(app.Level.Result.Button);
             Assert.That(app.Current, Is.SameAs(app.Level));
-            Assert.That(app.Level.Result.IsVisible, Is.True);
-            Assert.That(app.Level.Level.LevelId, Is.EqualTo(10));
+            Assert.That(app.Level.Level.LevelId, Is.EqualTo(11));
+            Assert.That(app.Level.Intro, Is.Empty, "普通关不标难度。");
+
+            app.OpenLevel(10);
+            Assert.That(app.Level.Intro, Is.EqualTo("Hard"));
+            yield return new WaitForSeconds(0.3f);
+            yield return Win();
+            Assert.That(app.Level.Result.CoinText, Is.Null);
+            Assert.That(app.Level.Result.MilestoneText, Is.Null);
+            Assert.That(app.Save.Balance, Is.EqualTo(730));
         }
 
         [UnityTest]
         public IEnumerator Level30Win_OnlyOffersHome()
         {
-            app.OwnsFullGame = true;
+            BootScene.ClearThrough(29);
             app.OpenLevel(30);
             yield return BootScene.WaitForPage();
             yield return Win();
@@ -186,7 +237,7 @@ namespace MakeupSort.Runtime.Tests
             var page = app.SettingsPage;
             Assert.That(page.RowTitles, Is.EqualTo(new[]
             {
-                "Sound", "Haptics", "Move Speed", "Color Assist", "How to Play", "Restore Purchases", "Privacy Policy"
+                "Sound", "Haptics", "Move Speed", "Color Assist", "How to Play", "Privacy Policy"
             }));
 
             sounds.Clear();
@@ -260,7 +311,7 @@ namespace MakeupSort.Runtime.Tests
             yield return Tap(app.SettingsPage.BackButton);
             Assert.That(app.Current, Is.SameAs(app.Level));
             Assert.That(app.Level.Session.Board, Is.SameAs(board));
-            Assert.That(app.Progress.CurrentLevelId, Is.EqualTo(1));
+            Assert.That(app.Save.CurrentLevelId, Is.EqualTo(1));
         }
 
         /// <summary>A12：按下缩到 0.95，不可点时 40% 不透明度且不响应。</summary>
@@ -290,10 +341,11 @@ namespace MakeupSort.Runtime.Tests
             yield return BootScene.OpenHome(width, height);
             app = BootScene.App;
             Assert.That(new Vector2Int(Screen.width, Screen.height), Is.EqualTo(new Vector2Int(width, height)));
+            BootScene.ClearThrough(9);
             app.OpenLevel(10);
             yield return BootScene.WaitForPage();
             yield return Win();
-            var pages = new Page[] { app.Home, app.Level, app.SettingsPage, app.Guide, app.Paywall };
+            var pages = new Page[] { app.Home, app.Level, app.SettingsPage, app.Guide };
             foreach (var page in pages)
             {
                 var safe = GetScreenRect((RectTransform)app.transform);
@@ -310,11 +362,15 @@ namespace MakeupSort.Runtime.Tests
         [UnityTest]
         public IEnumerator HowToPlay_IsOnlyInSettings()
         {
-            var texts = new Component[] { app.Home, app.Level, app.Paywall }
+            var texts = new Component[] { app.Home, app.Level }
                 .SelectMany(page => page.GetComponentsInChildren<Text>(true)).Select(text => text.text);
             Assert.That(texts, Has.None.EqualTo("How to Play"));
             yield break;
         }
+
+        /// <summary>列表里显示着某个标记的关号。</summary>
+        int[] LevelsWith(string mark) => Enumerable.Range(1, LevelCurve.LevelCount)
+            .Where(id => app.Home.LevelButtons[id - 1].Body.Find(mark) is Transform found && found && found.gameObject.activeSelf).ToArray();
 
         void AssertMarks(int levelId, bool cleared = false, bool ring = false, bool locked = false)
         {
@@ -345,7 +401,8 @@ namespace MakeupSort.Runtime.Tests
                 yield return null;
             }
 
-            yield return new WaitForSeconds(0.35f);
+            // 等弹层展开、金币数字滚完。
+            yield return new WaitForSeconds(0.6f);
         }
 
         /// <summary>点一下，再等目标页淡入完成。</summary>

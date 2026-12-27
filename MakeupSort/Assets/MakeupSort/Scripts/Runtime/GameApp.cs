@@ -11,29 +11,26 @@ namespace MakeupSort.Runtime
     /// </summary>
     public sealed class GameApp : MonoBehaviour
     {
+#if UNITY_EDITOR
+        /// <summary>编辑器里指定界面语言的 EditorPrefs 键，由 Makeup Sort/Language 菜单写入。</summary>
+        public const string EditorLanguageKey = "MakeupSort.Language";
+#endif
+
         const float LaunchSeconds = 1f;
         const float DragThresholdPoints = 10f;
 
         [SerializeField] LevelCatalog catalog;
         [SerializeField] GameSkin skin;
-        [SerializeField] PlaySettings settings = new PlaySettings();
-
-        [Tooltip("里程碑 7 接上商店之前，用它在编辑器里查看已买断的界面。")]
-        [SerializeField] bool ownsFullGame;
 
         readonly Stack<Page> pages = new Stack<Page>();
 
-        public GameProgress Progress { get; } = new GameProgress();
+        ICloudChannel cloud;
 
-        public PlaySettings Settings => settings;
+        public PlayerSave Save { get; private set; }
+
+        public PlaySettings Settings => Save.Settings;
 
         public GameFeedback Feedback { get; private set; }
-
-        public bool OwnsFullGame
-        {
-            get => ownsFullGame;
-            internal set => ownsFullGame = value;
-        }
 
         /// <summary>当前显示的页面。</summary>
         public Page Current => pages.Peek();
@@ -48,18 +45,23 @@ namespace MakeupSort.Runtime
 
         public GuidePage Guide { get; private set; }
 
-        public PaywallPage Paywall { get; private set; }
-
         void Awake()
         {
-            Feedback = GameFeedback.Create(transform, skin, settings);
-            var ui = new UiContext { Skin = skin, Settings = settings, Feedback = Feedback };
+            cloud = AppEnvironment.Cloud ?? CreateCloud();
+            Save = AppEnvironment.OpenSave(catalog.LoadEconomy(), cloud);
+            Feedback = GameFeedback.Create(transform, skin, Settings);
+            var ui = new UiContext
+            {
+                Skin = skin,
+                Settings = Settings,
+                Feedback = Feedback,
+                Strings = catalog.LoadStrings(AppEnvironment.PreferredLanguage)
+            };
             Launch = LaunchPage.Create(transform, ui);
-            Home = HomePage.Create(transform, ui, this);
+            Home = HomePage.Create(transform, ui, this, catalog);
             Level = LevelPage.Create(transform, ui, this, catalog);
             SettingsPage = SettingsPage.Create(transform, ui, this);
             Guide = GuidePage.Create(transform, ui, this);
-            Paywall = PaywallPage.Create(transform, ui, this);
             Push(Launch);
         }
 
@@ -74,12 +76,36 @@ namespace MakeupSort.Runtime
             Push(Home);
         }
 
-        /// <summary>进入一关。所有入口都走这里，未买断时付费关一律转到买断页。</summary>
+        void Update()
+        {
+            if (cloud.TakeChanged())
+            {
+                SyncSave();
+            }
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused)
+            {
+                SyncSave();
+            }
+        }
+
+        /// <summary>对局中也可以合并：只刷新余额，不碰当前盘面。</summary>
+        void SyncSave()
+        {
+            if (Save.Sync())
+            {
+                Current.OnSaveChanged();
+            }
+        }
+
+        /// <summary>进入一关。所有入口都走这里，还没解锁的关不响应。</summary>
         internal void OpenLevel(int levelId)
         {
-            if (!GameProgress.CanEnter(levelId, ownsFullGame))
+            if (!Save.CanEnter(levelId))
             {
-                Push(Paywall);
                 return;
             }
 
@@ -96,8 +122,6 @@ namespace MakeupSort.Runtime
 
         internal void OpenGuide() => Push(Guide);
 
-        internal void OpenPaywall() => Push(Paywall);
-
         internal void Back()
         {
             pages.Pop().Close();
@@ -113,6 +137,15 @@ namespace MakeupSort.Runtime
             }
 
             Home.Open();
+        }
+
+        static ICloudChannel CreateCloud()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            return new ICloudStore();
+#else
+            return new NoCloud();
+#endif
         }
 
         void Push(Page page)

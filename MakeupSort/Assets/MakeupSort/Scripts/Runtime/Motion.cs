@@ -37,6 +37,7 @@ namespace MakeupSort.Runtime
         public const float PopupCloseSeconds = 0.18f;
         public const float PopupStartScale = 0.8f;
         public const float PageFadeSeconds = 0.15f;
+        public const float CoinRollSeconds = 0.5f; // 锁定：不超过 0.6 秒
         public const float GuideTurnSeconds = 0.25f; // 锁定：不超过 0.3 秒
     }
 
@@ -67,6 +68,9 @@ namespace MakeupSort.Runtime
             var u = t - 1f;
             return 1f + u * u * ((overshoot + 1f) * u + overshoot);
         }
+
+        /// <summary>数字滚动，t 为 1 时必为终值。</summary>
+        public static long Roll(long from, long to, float t) => t >= 1f ? to : from + (long)((to - from) * (double)EaseOut(t));
 
         public static float EaseInOut(float t) => t * t * (3f - 2f * t);
 

@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: LevelCatalog
   m_EditorClassIdentifier: MakeupSort.Runtime::MakeupSort.Runtime.LevelCatalog
   shadeTable: {fileID: 4900000, guid: e32a6cce7ff48478b85878250695d1b2, type: 3}
+  economy: {fileID: 4900000, guid: 31fcb657b9cde4894b65c3f23e796510, type: 3}
+  strings: {fileID: 4900000, guid: 6a00f3837e22f4be48782a10c23918cf, type: 3}
   levels:
   - {fileID: 4900000, guid: fc633b7164c284e14905b7c5c9d43796, type: 3}
   - {fileID: 4900000, guid: 8664f86a597e44e109eda59bc5a24acd, type: 3}

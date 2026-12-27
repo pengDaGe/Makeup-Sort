@@ -37,7 +37,6 @@ namespace MakeupSort.Core
             Check(level.Capacity == LevelCurve.Capacity, $"capacity 应为 {LevelCurve.Capacity}");
             Check(level.ShadeCount == spec.ShadeCount, $"shadeCount 应为 {spec.ShadeCount}");
             Check(level.EmptyBoxCount == spec.EmptyBoxCount, $"emptyBoxCount 应为 {spec.EmptyBoxCount}");
-            Check(level.RequiresPurchase == spec.RequiresPurchase, $"requiresPurchase 应为 {spec.RequiresPurchase}");
             Check(level.HiddenMask.Length == 0, "第一版 hiddenMask 必须为空");
             Check(Difficulties.Contains(level.Difficulty), $"difficulty {level.Difficulty} 无效");
             Check(level.Reward.Type == LevelReward.Complete, "第一版 reward.type 应为 complete");

@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace MakeupSort.Core
+{
+    public enum LevelStatus
+    {
+        Cleared,
+
+        /// <summary>已解锁、还没通关的那一关，也是 Continue 进入的关。</summary>
+        Current,
+
+        /// <summary>前面还有没通关的关。</summary>
+        Upcoming
+    }
+
+    /// <summary>一次通关实际入账的金币。重玩时两项都是 0。</summary>
+    public readonly struct WinReward
+    {
+        public WinReward(long coins, long milestoneCoins)
+        {
+            Coins = coins;
+            MilestoneCoins = milestoneCoins;
+        }
+
+        public long Coins { get; }
+
+        public long MilestoneCoins { get; }
+    }
+
+    /// <summary>备份来源。正式环境是 iCloud 键值存储。</summary>
+    public interface IBackupStore
+    {
+        IReadOnlyDictionary<string, string> ReadAll();
+
+        void Write(string key, string value);
+    }
+
+    /// <summary>
+    /// 进度和金币的唯一入口。每次改动先在副本上做，写盘成功才生效，失败则保持原样。
+    /// 运行时只读本机数据，备份只在合并时读取。
+    /// </summary>
+    public sealed class PlayerSave
+    {
+        public const string BackupKeyPrefix = "save:";
+        public const string StartIncomeId = "start";
+
+        readonly SaveFile file;
+        readonly string installId;
+        readonly string backupKey;
+        readonly EconomyConfig economy;
+        readonly IBackupStore backup;
+        readonly Action<string> log;
+        PlayerRecord record = new PlayerRecord();
+        string writtenText;
+        string backedUpText;
+        bool canWriteBackup;
+
+        /// <param name="installId">本次安装的编号。花费按它分开累计，备份也写在它名下。</param>
+        /// <param name="log">诊断日志。存档和备份的问题都不打扰玩家。</param>
+        public PlayerSave(SaveFile file, string installId, EconomyConfig economy, IBackupStore backup, Action<string> log)
+        {
+            this.file = file;
+            this.installId = installId;
+            backupKey = BackupKeyPrefix + installId;
+            this.economy = economy;
+            this.backup = backup;
+            this.log = log;
+            Load();
+            TryAddIncome(StartIncomeId, economy.Start);
+            Sync();
+        }
+
+        public long Balance => record.Balance;
+
+        public int CurrentLevelId => record.CurrentLevelId;
+
+        /// <summary>设置开关。直接修改，再调用 SaveLocalState。</summary>
+        public PlaySettings Settings { get; private set; } = new PlaySettings();
+
+        /// <summary>最近进入的关号和种子，排查问题时用。</summary>
+        public int LastLevelId { get; private set; }
+
+        public int LastSeed { get; private set; }
+
+        public bool CanEnter(int levelId) => levelId <= CurrentLevelId;
+
+        public LevelStatus GetStatus(int levelId)
+        {
+            return record.ClearedLevelIds.Contains(levelId) ? LevelStatus.Cleared
+                : CanEnter(levelId) ? LevelStatus.Current
+                : LevelStatus.Upcoming;
+        }
+
+        /// <summary>这一关首次通关能拿到的金币，已经领过则为 0。</summary>
+        public long GetPendingReward(int levelId, string difficulty)
+        {
+            return record.Income.ContainsKey(LevelIncomeId(levelId)) ? 0 : economy.LevelRewards[difficulty];
+        }
+
+        /// <summary>这一关是否还有没领的里程碑奖励。</summary>
+        public bool HasPendingMilestone(int levelId)
+        {
+            return economy.Milestones.ContainsKey(levelId) && !record.Income.ContainsKey(MilestoneIncomeId(levelId));
+        }
+
+        /// <summary>记录一次通关并发放首次奖励，进度和金币一次写入。重复调用不会重复发放。</summary>
+        public WinReward RecordWin(int levelId, string difficulty)
+        {
+            var reward = default(WinReward);
+            var saved = Commit(next =>
+            {
+                next.ClearedLevelIds.Add(levelId);
+                economy.Milestones.TryGetValue(levelId, out var milestone);
+                reward = new WinReward(
+                    Credit(next, LevelIncomeId(levelId), economy.LevelRewards[difficulty]),
+                    Credit(next, MilestoneIncomeId(levelId), milestone));
+            });
+            return saved ? reward : default;
+        }
+
+        /// <summary>入账。返回 true 表示这笔收入已在存档里，包括之前就入过账的情况。</summary>
+        public bool TryAddIncome(string id, long amount) => Commit(next => Credit(next, id, amount));
+
+        /// <summary>扣金币。余额不足或写盘失败时返回 false，账目不变。</summary>
+        public bool TrySpend(long amount)
+        {
+            if (amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "花费必须大于 0。");
+            }
+
+            return amount <= Balance && Commit(next =>
+            {
+                next.Spent.TryGetValue(installId, out var total);
+                next.Spent[installId] = total + amount;
+            });
+        }
+
+        /// <summary>买外观。已经拥有时直接返回 true，不再扣款。</summary>
+        public bool TryBuyCosmetic(string id, long price)
+        {
+            return record.OwnedCosmetics.ContainsKey(id)
+                || (price <= Balance && Commit(next => next.OwnedCosmetics.Add(id, price)));
+        }
+
+        public bool HasSeenHint(string hintId) => record.TutorialHintSeen.Contains(hintId);
+
+        public void MarkHintSeen(string hintId) => Commit(next => next.TutorialHintSeen.Add(hintId));
+
+        public void SaveLocalState() => Commit(_ => { });
+
+        public void RememberLevel(int levelId, int seed)
+        {
+            LastLevelId = levelId;
+            LastSeed = seed;
+            SaveLocalState();
+        }
+
+        /// <summary>与备份合并。先写本机，再更新自己名下的那一份。返回本机数据是否有变化。</summary>
+        public bool Sync()
+        {
+            var records = new List<PlayerRecord> { record };
+            canWriteBackup = true;
+            backedUpText = null;
+            foreach (var entry in backup.ReadAll())
+            {
+                if (!entry.Key.StartsWith(BackupKeyPrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var result = PlayerRecord.TryParse(entry.Value, out var stored);
+                if (result == RecordReadResult.Ok)
+                {
+                    records.Add(stored);
+                }
+                else
+                {
+                    log($"跳过备份 {entry.Key}：{result}");
+                }
+
+                if (entry.Key == backupKey)
+                {
+                    backedUpText = entry.Value;
+                    canWriteBackup = result != RecordReadResult.Newer;
+                }
+            }
+
+            var merged = BackupMerge.Merge(records);
+            var changed = merged.ToJson() != record.ToJson();
+            return Save(merged) && changed;
+        }
+
+        static string LevelIncomeId(int levelId) => $"level:{levelId}";
+
+        static string MilestoneIncomeId(int levelId) => $"milestone:{levelId}";
+
+        /// <summary>返回实际入账的金额，编号已存在时为 0。</summary>
+        static long Credit(PlayerRecord target, string id, long amount)
+        {
+            if (amount <= 0 || target.Income.ContainsKey(id))
+            {
+                return 0;
+            }
+
+            target.Income.Add(id, amount);
+            return amount;
+        }
+
+        void Load()
+        {
+            if (!file.Exists)
+            {
+                return;
+            }
+
+            try
+            {
+                var text = file.Read();
+                var document = GameJson.ParseLenient<SaveDocument>(text);
+                var result = PlayerRecord.TryParse(document.Record.ToString(), out var loaded);
+                if (result == RecordReadResult.Ok)
+                {
+                    record = loaded;
+                    Settings = document.Settings;
+                    LastLevelId = document.LastLevelId;
+                    LastSeed = document.LastSeed;
+                    writtenText = text;
+                    return;
+                }
+
+                log($"存档不可用：{result}，已另存为 {file.BrokenPath}");
+            }
+            catch (Exception e) when (e is JsonException || IsFileError(e))
+            {
+                log($"存档读取失败，已另存为 {file.BrokenPath}：{e.Message}");
+            }
+
+            try
+            {
+                file.SetAsideAsBroken();
+            }
+            catch (Exception e) when (IsFileError(e))
+            {
+                log($"无法另存损坏的存档：{e.Message}");
+            }
+        }
+
+        bool Commit(Action<PlayerRecord> edit)
+        {
+            var next = record.Clone();
+            edit(next);
+            return Save(next);
+        }
+
+        bool Save(PlayerRecord next)
+        {
+            var nextJson = next.ToJson();
+            var text = GameJson.SerializeCompact(new SaveDocument
+            {
+                Record = new JRaw(nextJson),
+                Settings = Settings,
+                LastLevelId = LastLevelId,
+                LastSeed = LastSeed
+            });
+            if (text != writtenText)
+            {
+                try
+                {
+                    file.Write(text);
+                }
+                catch (Exception e) when (IsFileError(e))
+                {
+                    log($"存档写入失败：{e.Message}");
+                    return false;
+                }
+
+                writtenText = text;
+            }
+
+            record = next;
+
+            // 第一次合并之前不写备份，免得存档损坏后用空数据盖掉自己名下的那一份。
+            if (canWriteBackup && nextJson != backedUpText)
+            {
+                backup.Write(backupKey, nextJson);
+                backedUpText = nextJson;
+            }
+
+            return true;
+        }
+
+        static bool IsFileError(Exception e) => e is IOException || e is UnauthorizedAccessException;
+
+        /// <summary>存档文件的内容。Record 会备份，其余只留在本机。</summary>
+        [JsonObject(ItemRequired = Required.Always)]
+        sealed class SaveDocument
+        {
+            public JToken Record { get; set; }
+
+            public PlaySettings Settings { get; set; }
+
+            public int LastLevelId { get; set; }
+
+            public int LastSeed { get; set; }
+        }
+    }
+}

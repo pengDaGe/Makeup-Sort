@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace MakeupSort.Core
 {
-    /// <summary>某一关锁定的规模和付费属性。</summary>
+    /// <summary>某一关锁定的规模。</summary>
     public readonly struct LevelSpec
     {
         public LevelSpec(int levelId, int shadeCount, int emptyBoxCount)
@@ -20,8 +20,6 @@ namespace MakeupSort.Core
         public int EmptyBoxCount { get; }
 
         public int BoxCount => ShadeCount + EmptyBoxCount;
-
-        public bool RequiresPurchase => LevelId > LevelCurve.FreeLevelCount;
     }
 
     /// <summary>
@@ -30,7 +28,6 @@ namespace MakeupSort.Core
     public static class LevelCurve
     {
         public const int LevelCount = 30;
-        public const int FreeLevelCount = 10;
         public const int Capacity = 4;
         public const int ItemsPerShade = 4;
         public const int MaxShadeCount = 8;

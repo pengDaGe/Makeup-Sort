@@ -1,0 +1,150 @@
+{
+  "app.title": {
+    "en": "Makeup Sort:\nBeauty Puzzle",
+    "zh-Hans": "Makeup Sort:\nBeauty Puzzle"
+  },
+  "common.home": {
+    "en": "Home",
+    "zh-Hans": "首页"
+  },
+  "common.back": {
+    "en": "Back",
+    "zh-Hans": "上一页"
+  },
+  "common.next": {
+    "en": "Next",
+    "zh-Hans": "下一页"
+  },
+  "coins.amount": {
+    "en": "{0:N0}",
+    "zh-Hans": "{0:N0}"
+  },
+  "home.progress": {
+    "en": "Level {0} / {1}",
+    "zh-Hans": "第 {0} / {1} 关"
+  },
+  "home.continue": {
+    "en": "Continue",
+    "zh-Hans": "继续"
+  },
+  "level.title": {
+    "en": "Level {0}",
+    "zh-Hans": "第 {0} 关"
+  },
+  "level.hard": {
+    "en": "Hard",
+    "zh-Hans": "困难"
+  },
+  "level.superHard": {
+    "en": "Super Hard",
+    "zh-Hans": "超难"
+  },
+  "level.difficultyReward": {
+    "en": "{0} · {1:N0} coins",
+    "zh-Hans": "{0} · {1:N0} 金币"
+  },
+  "hint.level1": {
+    "en": "Tap a box, then tap another to move matching items.",
+    "zh-Hans": "点一个盒子，再点另一个，把同色的口红移过去。"
+  },
+  "hint.level2": {
+    "en": "An empty box can hold items while you free the shade you need.",
+    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。"
+  },
+  "hint.level3": {
+    "en": "If the target box has fewer empty slots, only some items will move.",
+    "zh-Hans": "目标盒空位不够时，只会移过去一部分。"
+  },
+  "result.won": {
+    "en": "Level Complete",
+    "zh-Hans": "整理完成"
+  },
+  "result.lost": {
+    "en": "No More Moves",
+    "zh-Hans": "没有可走的步了"
+  },
+  "result.next": {
+    "en": "Next Level",
+    "zh-Hans": "下一关"
+  },
+  "result.retry": {
+    "en": "Retry",
+    "zh-Hans": "重来"
+  },
+  "result.coins": {
+    "en": "+{0:N0}",
+    "zh-Hans": "+{0:N0}"
+  },
+  "result.milestone": {
+    "en": "Milestone +{0:N0}",
+    "zh-Hans": "里程碑 +{0:N0}"
+  },
+  "settings.title": {
+    "en": "Settings",
+    "zh-Hans": "设置"
+  },
+  "settings.sound": {
+    "en": "Sound",
+    "zh-Hans": "声音"
+  },
+  "settings.haptics": {
+    "en": "Haptics",
+    "zh-Hans": "震动"
+  },
+  "settings.moveSpeed": {
+    "en": "Move Speed",
+    "zh-Hans": "移动速度"
+  },
+  "settings.moveSpeed.default": {
+    "en": "Default",
+    "zh-Hans": "标准"
+  },
+  "settings.moveSpeed.fast": {
+    "en": "Fast",
+    "zh-Hans": "快速"
+  },
+  "settings.colorAssist": {
+    "en": "Color Assist",
+    "zh-Hans": "色彩辅助"
+  },
+  "settings.howToPlay": {
+    "en": "How to Play",
+    "zh-Hans": "玩法说明"
+  },
+  "settings.privacy": {
+    "en": "Privacy Policy",
+    "zh-Hans": "隐私政策"
+  },
+  "guide.title": {
+    "en": "How to Play",
+    "zh-Hans": "玩法说明"
+  },
+  "guide.step1.title": {
+    "en": "Move matching items",
+    "zh-Hans": "移动同色口红"
+  },
+  "guide.step1.body": {
+    "en": "Tap a box, then tap another box with the same shade on top.",
+    "zh-Hans": "点一个盒子，再点另一个顶上是同一色号的盒子。"
+  },
+  "guide.step2.title": {
+    "en": "Use an empty box",
+    "zh-Hans": "善用空盒"
+  },
+  "guide.step2.body": {
+    "en": "An empty box can hold items while you free the shade you need.",
+    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。"
+  },
+  "guide.step3.title": {
+    "en": "Fill only what fits",
+    "zh-Hans": "放得下多少移多少"
+  },
+  "guide.step3.body": {
+    "en": "If the target box has fewer empty slots, only some items will move.",
+    "zh-Hans": "目标盒空位不够时，只会移过去一部分。"
+  },
+  "guide.done": {
+    "en": "Got it",
+    "zh-Hans": "知道了"
+  }
+}
