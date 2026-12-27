@@ -46,7 +46,7 @@ namespace MakeupSort.Runtime.Tests
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator Capture([Values("en", "zh-Hans", "de", "fr", "ja")] string code,
-            [Values("1320x2868", "1398x2034", "2007x2853")] string size)
+            [Values("1320x2868", "1206x2622", "1398x2034", "2007x2853")] string size)
         {
             language = code;
             width = int.Parse(size.Split('x')[0]);

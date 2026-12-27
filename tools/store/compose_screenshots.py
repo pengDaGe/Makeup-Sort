@@ -18,7 +18,7 @@ SERIF = ROOT / "MakeupSort/Assets/MakeupSort/Fonts/PlayfairDisplay-SemiBold.ttf"
 NOTO = ROOT / "tools/fonts/.cache"
 
 LANGUAGES = ["en", "zh-Hans", "de", "fr", "ja"]
-SIZES = {"iphone-1320x2868": (1320, 2868), "duo-outer-1398x2034": (1398, 2034), "duo-inner-2007x2853": (2007, 2853)}
+SIZES = {"iphone-1320x2868": (1320, 2868), "iphone-1206x2622": (1206, 2622), "duo-outer-1398x2034": (1398, 2034), "duo-inner-2007x2853": (2007, 2853)}
 # iPhone Duo 外屏右侧、内屏顶部留给状态区，画面里这一条是空的，裁掉。数值与 BootScene.GetSafeArea 相同。
 STATUS_STRIP = {1398: (252, 0), 2007: (0, 246)}
 SCENES = [["move"], ["hidden"], ["eyeshadow", "foundation"], ["vanity"], ["hint"]]
