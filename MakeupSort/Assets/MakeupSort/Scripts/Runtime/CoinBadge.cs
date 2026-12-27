@@ -56,7 +56,7 @@ namespace MakeupSort.Runtime
 
             var left = new Vector2(0f, 0.5f);
             UiKit.Place(UiKit.AddImage(body, "Icon", Color.white, ui.Skin.iconCoin).rectTransform, left, new Vector2(Padding, 0f), Vector2.one * IconSize);
-            badge.amount = UiKit.AddText(body, "Amount", ui.Skin.titleFont, 16, UiColors.TextPrimary);
+            badge.amount = UiKit.AddText(body, "Amount", ui.TitleFont, 16, UiColors.TextPrimary);
             badge.amount.alignment = TextAnchor.MiddleLeft;
             badge.amount.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place(badge.amount.rectTransform, left, new Vector2(Padding + IconSize + IconGap, 0f), new Vector2(0f, Height));

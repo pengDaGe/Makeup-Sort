@@ -62,13 +62,11 @@ namespace MakeupSort.Runtime
             UiKit.Place(view.picture.rectTransform, center, Vector2.zero, VanityPage.ItemCanvas * 1.6f);
             view.ItemButton.onClick.AddListener(() => ui.Feedback.Showcase(view.sound));
 
-            view.title = UiKit.AddText(card, "Title", ui.Skin.titleFont, 20, UiColors.TextPrimary);
+            view.title = UiKit.AddText(card, "Title", ui.TitleFont, 20, UiColors.TextPrimary);
             UiKit.Place(view.title.rectTransform, top, new Vector2(0f, -252f), new Vector2(290f, 30f));
-            view.title.resizeTextForBestFit = true;
-            view.title.resizeTextMinSize = 15;
-            view.title.resizeTextMaxSize = 20;
+            UiKit.AllowShrink(view.title);
             view.title.verticalOverflow = VerticalWrapMode.Truncate;
-            view.body = UiKit.AddText(card, "Body", ui.Skin.bodyFont, 15, UiColors.TextPrimary);
+            view.body = UiKit.AddText(card, "Body", ui.BodyFont, 15, UiColors.TextPrimary);
             UiKit.Place(view.body.rectTransform, top, new Vector2(0f, -286f), new Vector2(272f, 44f));
 
             view.ContinueButton = UiKit.AddButton(card, "Continue", ui, ButtonStyle.Primary, ui.Strings.Get("unlock.continue"), () => view.onContinue(), out _);

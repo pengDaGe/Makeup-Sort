@@ -11,6 +11,7 @@ namespace MakeupSort.Runtime
     {
         const float PressedScale = 0.95f; // 锁定
         const float DisabledAlpha = 0.4f; // 锁定
+        const float LabelPadding = 8f;
         const float EdgeDrop = 2.5f;
 
         CanvasGroup group;
@@ -61,6 +62,9 @@ namespace MakeupSort.Runtime
             label = UiKit.AddText(Body, "Label", font, 17, color);
             label.text = text;
             UiKit.Stretch(label.rectTransform);
+            label.rectTransform.offsetMin = new Vector2(LabelPadding, 0f);
+            label.rectTransform.offsetMax = new Vector2(-LabelPadding, 0f);
+            UiKit.AllowShrink(label);
             return label;
         }
 

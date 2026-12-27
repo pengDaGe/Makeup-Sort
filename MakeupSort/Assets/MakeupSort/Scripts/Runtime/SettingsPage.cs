@@ -33,7 +33,7 @@ namespace MakeupSort.Runtime
             var page = Create<SettingsPage>(parent);
             page.ui = ui;
             page.app = app;
-            page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.Skin.displayFont, 22, app.Back, out var title);
+            page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.PageTitleFont, 22, app.Back, out var title);
             title.text = ui.Strings.Get("settings.title");
 
             var settings = ui.Settings;
@@ -77,7 +77,7 @@ namespace MakeupSort.Runtime
             var index = group.GetComponentsInChildren<PressButton>(true).Length;
             var row = PressButton.Create(group, textId);
             UiKit.Place((RectTransform)row.transform, new Vector2(0.5f, 1f), new Vector2(0f, -index * RowHeight), new Vector2(PanelWidth, RowHeight));
-            var label = UiKit.AddText(row.Body, "Label", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+            var label = UiKit.AddText(row.Body, "Label", ui.BodyFont, 16, UiColors.TextPrimary);
             label.text = ui.Strings.Get(textId);
             label.alignment = TextAnchor.MiddleLeft;
             UiKit.Stretch(label.rectTransform);
@@ -137,7 +137,7 @@ namespace MakeupSort.Runtime
 
             Text AddOption(string textId, float side)
             {
-                var label = UiKit.AddText(track.transform, textId, ui.Skin.bodyFont, 14, UiColors.TextPrimary);
+                var label = UiKit.AddText(track.transform, textId, ui.BodyFont, 14, UiColors.TextPrimary);
                 label.text = ui.Strings.Get(textId);
                 UiKit.Place(label.rectTransform, new Vector2(side, 0.5f), new Vector2(side > 0f ? -3f : 3f, 0f), new Vector2(optionWidth, 28f));
                 return label;

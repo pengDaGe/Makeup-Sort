@@ -36,3 +36,6 @@ Thumbs.db
 *.aab
 *.ipa
 *.app
+
+# Font sources
+tools/fonts/.cache/

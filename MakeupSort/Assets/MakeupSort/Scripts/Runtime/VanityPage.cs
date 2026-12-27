@@ -80,7 +80,7 @@ namespace MakeupSort.Runtime
             var page = Create<VanityPage>(parent);
             page.ui = ui;
             page.app = app;
-            page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.Skin.displayFont, 22, app.Back, out var title);
+            page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.PageTitleFont, 22, app.Back, out var title);
             title.text = ui.Strings.Get("vanity.title");
             page.Coins = CoinBadge.Create(page.transform, ui, Vector2.one, new Vector2(-16f, -13f), page.OpenShop);
 
@@ -135,7 +135,7 @@ namespace MakeupSort.Runtime
 
         void BuildStyles(Transform content)
         {
-            var heading = UiKit.AddText(content, "Styles", ui.Skin.titleFont, 17, UiColors.TextPrimary);
+            var heading = UiKit.AddText(content, "Styles", ui.TitleFont, 17, UiColors.TextPrimary);
             heading.text = ui.Strings.Get("vanity.styles");
             heading.alignment = TextAnchor.MiddleLeft;
             UiKit.Place(heading.rectTransform, TopLeft, new Vector2(4f, -SceneHeight - 14f), new Vector2(200f, 24f));
@@ -160,18 +160,15 @@ namespace MakeupSort.Runtime
             scroll.vertical = false;
 
             const float detailTop = -SceneHeight - 44f - CardHeight - 18f;
-            styleName = UiKit.AddText(content, "Style Name", ui.Skin.titleFont, 17, UiColors.TextPrimary);
+            styleName = UiKit.AddText(content, "Style Name", ui.TitleFont, 17, UiColors.TextPrimary);
             styleName.alignment = TextAnchor.MiddleLeft;
             UiKit.Place(styleName.rectTransform, TopLeft, new Vector2(4f, detailTop - 2f), new Vector2(196f, 44f));
-            notice = UiKit.AddText(content, "Notice", ui.Skin.bodyFont, 13, UiColors.TextPrimary);
+            notice = UiKit.AddText(content, "Notice", ui.BodyFont, 13, UiColors.TextPrimary);
             notice.alignment = TextAnchor.MiddleLeft;
-            UiKit.Place(notice.rectTransform, TopLeft, new Vector2(4f, detailTop - 48f), new Vector2(220f, 20f));
+            UiKit.Place(notice.rectTransform, TopLeft, new Vector2(4f, detailTop - 48f), new Vector2(196f, 20f));
 
             ActionButton = UiKit.AddButton(content, "Action", ui, ButtonStyle.Primary, "", Act, out actionLabel);
             UiKit.Place((RectTransform)ActionButton.transform, Vector2.one, new Vector2(0f, detailTop), new Vector2(150f, 48f));
-            actionLabel.resizeTextForBestFit = true;
-            actionLabel.resizeTextMinSize = 12;
-            actionLabel.resizeTextMaxSize = 17;
             actionCoin = UiKit.AddImage(ActionButton.Body, "Coin", Color.white, ui.Skin.iconCoin);
             UiKit.Place(actionCoin.rectTransform, Center, Vector2.zero, new Vector2(20f, 20f));
         }
@@ -311,8 +308,7 @@ namespace MakeupSort.Runtime
 
             if (!app.Save.TryBuyCosmetic(Preview))
             {
-                notice.text = ui.Strings.Get("common.saveFailed");
-                noticeTimer = StartCoroutine(HideNoticeLater());
+                ShowNotice(ui.Strings.Get("common.saveFailed"));
                 return;
             }
 
@@ -323,6 +319,13 @@ namespace MakeupSort.Runtime
 
             Coins.RollTo(app.Save.Balance);
             Refresh();
+        }
+
+        internal void ShowNotice(string text)
+        {
+            HideNotice();
+            notice.text = text;
+            noticeTimer = StartCoroutine(HideNoticeLater());
         }
 
         IEnumerator HideNoticeLater()
@@ -384,7 +387,7 @@ namespace MakeupSort.Runtime
 
                 var pill = UiKit.AddPanel(Button.Body, "Locked", ui.Skin, UiColors.Panel, 10f);
                 UiKit.Place(pill.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 26f), new Vector2(54f, 20f));
-                var text = UiKit.AddText(pill.transform, "Level", ui.Skin.bodyFont, 12, UiColors.TextPrimary);
+                var text = UiKit.AddText(pill.transform, "Level", ui.BodyFont, 12, UiColors.TextPrimary);
                 text.text = ui.Strings.Get("vanity.locked", levelId);
                 UiKit.Stretch(text.rectTransform);
                 label = pill.gameObject;
@@ -440,7 +443,7 @@ namespace MakeupSort.Runtime
                 ring = UiKit.AddRing(Button.Body, "Ring", ui.Skin, UiColors.Accent, 16f);
                 var thumb = UiKit.AddImage(Button.Body, "Thumb", Color.white, ui.Skin.GetCosmetic(cosmetic.Id).thumb);
                 UiKit.Place(thumb.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(84f, 84f));
-                state = UiKit.AddText(Button.Body, "State", ui.Skin.bodyFont, 12, UiColors.TextPrimary);
+                state = UiKit.AddText(Button.Body, "State", ui.BodyFont, 12, UiColors.TextPrimary);
                 UiKit.Place(state.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(CardWidth, 18f));
                 coin = UiKit.AddImage(Button.Body, "Coin", Color.white, ui.Skin.iconCoin);
                 UiKit.Place(coin.rectTransform, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(CoinSize, CoinSize));

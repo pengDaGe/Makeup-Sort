@@ -226,6 +226,13 @@ namespace MakeupSort.Editor
 
         static AudioClip LoadAudio(string name) => LoadRequired<AudioClip>($"{AudioFolder}/{name}.wav");
 
+        static GameSkin.LanguageFonts LoadFonts(string language, string suffix) => new GameSkin.LanguageFonts
+        {
+            language = language,
+            body = LoadRequired<Font>($"{FontFolder}/MakeupSortSans{suffix}-Medium.ttf"),
+            title = LoadRequired<Font>($"{FontFolder}/MakeupSortSans{suffix}-SemiBold.ttf")
+        };
+
         static T LoadRequired<T>(string path) where T : Object
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -278,6 +285,7 @@ namespace MakeupSort.Editor
             skin.displayFont = LoadRequired<Font>($"{FontFolder}/PlayfairDisplay-SemiBold.ttf");
             skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");
             skin.titleFont = LoadRequired<Font>($"{FontFolder}/Montserrat-SemiBold.ttf");
+            skin.languageFonts = new[] { LoadFonts("zh-Hans", "SC"), LoadFonts("ja", "JP") };
             skin.reject = LoadAudio("reject");
             skin.levelComplete = LoadAudio("level_complete");
             skin.click = LoadAudio("click");

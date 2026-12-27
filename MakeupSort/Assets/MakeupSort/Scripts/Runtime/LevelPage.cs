@@ -546,13 +546,13 @@ namespace MakeupSort.Runtime
             blank.color = Color.clear;
 
             var skin = ui.Skin;
-            HomeButton = UiKit.AddTopBar(transform, ui, skin.titleFont, 20, app.GoHome, out title);
+            HomeButton = UiKit.AddTopBar(transform, ui, ui.TitleFont, 20, app.GoHome, out title);
 
             // 右侧要放余额和两个按钮，关卡号靠左，数字变长也不会相碰。
             var topLeft = new Vector2(0f, 1f);
             title.alignment = TextAnchor.MiddleLeft;
             UiKit.Place(title.rectTransform, topLeft, new Vector2(70f, -8f), new Vector2(120f, 44f));
-            introText = UiKit.AddText(transform, "Intro", skin.bodyFont, 13, UiColors.TextPrimary);
+            introText = UiKit.AddText(transform, "Intro", ui.BodyFont, 13, UiColors.TextPrimary);
             introText.alignment = TextAnchor.MiddleLeft;
             UiKit.Place(introText.rectTransform, topLeft, new Vector2(70f, -44f), new Vector2(240f, 18f));
 
@@ -564,13 +564,13 @@ namespace MakeupSort.Runtime
             UiKit.Place((RectTransform)RetryButton.transform, topRight, new Vector2(-68f, -8f), iconSize);
             Coins = CoinBadge.Create(transform, ui, topRight, new Vector2(-120f, -13f), () => app.OpenShop("level"));
 
-            hintText = UiKit.AddText(transform, "Hint", skin.bodyFont, 15, UiColors.TextPrimary);
+            hintText = UiKit.AddText(transform, "Hint", ui.BodyFont, 15, UiColors.TextPrimary);
             UiKit.Place(hintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(358f, 44f));
 
             var patterns = catalog.LoadShades().ToDictionary(shade => shade.ShadeId, shade => shade.PatternId);
             board = BoardView.Create(transform, skin, patterns, TapBox);
             BuildTools();
-            spendText = UiKit.AddText(transform, "Spend", skin.titleFont, 15, UiColors.TextPrimary);
+            spendText = UiKit.AddText(transform, "Spend", ui.TitleFont, 15, UiColors.TextPrimary);
             BuildConfirm();
             Result = ResultPanel.Create(transform, ui);
             Unlock = UnlockPanel.Create(transform, ui);
@@ -590,10 +590,10 @@ namespace MakeupSort.Runtime
             UiKit.Place((RectTransform)button.transform, new Vector2(0.5f, 0.5f), new Vector2(x, 8f), new Vector2(72f, 56f));
             button.AddFace(ui.Skin, UiColors.Panel, 16f, true);
             UiKit.Place(UiKit.AddImage(button.Body, "Icon", UiColors.TextPrimary, icon).rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(24f, 24f));
-            var caption = UiKit.AddText(button.Body, "Caption", ui.Skin.bodyFont, 11, UiColors.TextPrimary);
+            var caption = UiKit.AddText(button.Body, "Caption", ui.BodyFont, 11, UiColors.TextPrimary);
             caption.text = ui.Strings.Get(labelId);
             UiKit.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(68f, 16f));
-            price = UiKit.AddText(parent, name + " Price", ui.Skin.bodyFont, 12, UiColors.TextMuted);
+            price = UiKit.AddText(parent, name + " Price", ui.BodyFont, 12, UiColors.TextMuted);
             UiKit.Place(price.rectTransform, new Vector2(0.5f, 0f), new Vector2(x, 0f), new Vector2(80f, 16f));
             coin = UiKit.AddImage(price.transform, "Coin", Color.white, ui.Skin.iconCoin);
             UiKit.Place(coin.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f));
@@ -609,7 +609,7 @@ namespace MakeupSort.Runtime
             var card = UiKit.AddRect(veil.transform, "Card");
             UiKit.Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, 224f));
             UiKit.AddPanel(card, "Panel", ui.Skin, UiColors.Panel, 24f);
-            confirmText = UiKit.AddText(card, "Text", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+            confirmText = UiKit.AddText(card, "Text", ui.BodyFont, 16, UiColors.TextPrimary);
             UiKit.Place(confirmText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(260f, 56f));
             confirmButton = UiKit.AddButton(card, "Confirm", ui, ButtonStyle.Primary, "", Retry, out var confirmLabel);
             confirmLabel.text = ui.Strings.Get("confirm.retry");
@@ -832,7 +832,7 @@ namespace MakeupSort.Runtime
             {
                 Play(Session.TapBlank());
                 extraBoxOffered = offerExtra;
-                ShowStuck();
+                ShowStuck(extraBoxOffered);
             }
             else
             {
@@ -937,7 +937,7 @@ namespace MakeupSort.Runtime
         }
 
         /// <param name="showExtra">是否显示加空盒。还在求解时也显示，但不能点。</param>
-        void ShowLost(bool showExtra, bool ready)
+        internal void ShowLost(bool showExtra, bool ready)
         {
             var strings = ui.Strings;
             var home = strings.Get("common.home");
@@ -953,7 +953,7 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>还能走但已经解不开。不收费，给出加空盒、撤回和重开，点空白处可以接着自己走。</summary>
-        void ShowStuck()
+        internal void ShowStuck(bool offerExtraBox)
         {
             var strings = ui.Strings;
             var heading = strings.Get("result.stuck");
@@ -961,7 +961,7 @@ namespace MakeupSort.Runtime
             var retry = strings.Get("result.retry");
             var price = app.Save.GetToolPrice(UndoTool, 0);
             var undo = price == 0 ? strings.Get("result.undoFree") : strings.Get("result.undo", price);
-            if (extraBoxOffered)
+            if (offerExtraBox)
             {
                 ShowWithExtraBox(heading, note, undo, UseUndo, retry, Retry, true, CloseStuck);
             }
@@ -1034,7 +1034,7 @@ namespace MakeupSort.Runtime
             return new MatchSession(boardState, Session.History, Session.UndoStates, Session.ExtraBoxes - 1);
         }
 
-        void ShowConfirm()
+        internal void ShowConfirm()
         {
             Result.Hide();
             confirmText.text = ui.Strings.Get("confirm.extraBox");
@@ -1059,7 +1059,7 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>一句短提示。弹层开着时写在弹层里，否则和教学提示同一位置，几秒后消失。</summary>
-        void ShowNotice(string text)
+        internal void ShowNotice(string text)
         {
             if (Result.IsVisible)
             {

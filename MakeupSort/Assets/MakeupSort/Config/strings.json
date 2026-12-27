@@ -1,366 +1,639 @@
 {
   "app.title": {
     "en": "Makeup Sort:\nBeauty Puzzle",
-    "zh-Hans": "Makeup Sort:\nBeauty Puzzle"
+    "zh-Hans": "Makeup Sort:\nBeauty Puzzle",
+    "de": "Makeup Sort:\nBeauty Puzzle",
+    "fr": "Makeup Sort:\nBeauty Puzzle",
+    "ja": "Makeup Sort:\nBeauty Puzzle"
   },
   "common.home": {
     "en": "Home",
-    "zh-Hans": "首页"
+    "zh-Hans": "首页",
+    "de": "Startseite",
+    "fr": "Accueil",
+    "ja": "ホーム"
   },
   "common.back": {
     "en": "Back",
-    "zh-Hans": "上一页"
+    "zh-Hans": "上一页",
+    "de": "Zurück",
+    "fr": "Retour",
+    "ja": "戻る"
   },
   "common.next": {
     "en": "Next",
-    "zh-Hans": "下一页"
+    "zh-Hans": "下一页",
+    "de": "Weiter",
+    "fr": "Suivant",
+    "ja": "次へ"
   },
   "coins.amount": {
     "en": "{0:N0}",
-    "zh-Hans": "{0:N0}"
+    "zh-Hans": "{0:N0}",
+    "de": "{0:N0}",
+    "fr": "{0:N0}",
+    "ja": "{0:N0}"
   },
   "home.progress": {
     "en": "Level {0} / {1}",
-    "zh-Hans": "第 {0} / {1} 关"
+    "zh-Hans": "第 {0} / {1} 关",
+    "de": "Level {0} / {1}",
+    "fr": "Niveau {0} / {1}",
+    "ja": "レベル {0} / {1}"
   },
   "home.continue": {
     "en": "Continue",
-    "zh-Hans": "继续"
+    "zh-Hans": "继续",
+    "de": "Weiterspielen",
+    "fr": "Continuer",
+    "ja": "つづける"
   },
   "level.title": {
     "en": "Level {0}",
-    "zh-Hans": "第 {0} 关"
+    "zh-Hans": "第 {0} 关",
+    "de": "Level {0}",
+    "fr": "Niveau {0}",
+    "ja": "レベル {0}"
   },
   "level.hard": {
     "en": "Hard",
-    "zh-Hans": "困难"
+    "zh-Hans": "困难",
+    "de": "Schwer",
+    "fr": "Difficile",
+    "ja": "難しい"
   },
   "level.superHard": {
     "en": "Super Hard",
-    "zh-Hans": "超难"
+    "zh-Hans": "超难",
+    "de": "Sehr schwer",
+    "fr": "Extrême",
+    "ja": "超難関"
   },
   "level.difficultyReward": {
     "en": "{0} · {1:N0} coins",
-    "zh-Hans": "{0} · {1:N0} 金币"
+    "zh-Hans": "{0} · {1:N0} 金币",
+    "de": "{0} · {1:N0} Münzen",
+    "fr": "{0} · {1:N0} pièces",
+    "ja": "{0} · {1:N0}コイン"
   },
   "hint.level1": {
     "en": "Tap a box, then tap another to move matching items.",
-    "zh-Hans": "点一个盒子，再点另一个，把同色的口红移过去。"
+    "zh-Hans": "点一个盒子，再点另一个，把同色的移过去。",
+    "de": "Tippe auf eine Box und dann auf eine andere, um gleiche Farben umzuräumen.",
+    "fr": "Touchez une boîte, puis une autre, pour déplacer les articles assortis.",
+    "ja": "ボックスをタップし、別のボックスをタップすると\n同じ色のアイテムが移動します。"
   },
   "hint.level2": {
     "en": "An empty box can hold items while you free the shade you need.",
-    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。"
+    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。",
+    "de": "Eine leere Box ist ein guter Zwischenplatz, bis du den passenden Farbton erreichst.",
+    "fr": "Une boîte vide peut servir de réserve le temps de libérer la teinte voulue.",
+    "ja": "空のボックスは、ほしい色を取り出すまでの\n仮置き場所に使えます。"
   },
   "hint.level3": {
     "en": "If the target box has fewer empty slots, only some items will move.",
-    "zh-Hans": "目标盒空位不够时，只会移过去一部分。"
+    "zh-Hans": "目标盒空位不够时，只会移过去一部分。",
+    "de": "Hat die Zielbox zu wenig Platz, wandert nur ein Teil hinein.",
+    "fr": "S’il manque de la place dans la boîte, seule une partie sera déplacée.",
+    "ja": "移動先の空きが足りないときは、\n入る分だけ移動します。"
   },
   "hint.level12": {
     "en": "Move the item on top to reveal what's underneath.",
-    "zh-Hans": "先移走上面的口红，就能看到下面藏着什么。"
+    "zh-Hans": "先移走最上面的，就能看到下面藏着什么。",
+    "de": "Räume das oberste Teil weg, um zu sehen, was darunter liegt.",
+    "fr": "Déplacez l’article du dessus pour découvrir ce qu’il cache.",
+    "ja": "上のアイテムを動かすと、\n下に隠れた色がわかります。"
   },
   "hint.undo": {
     "en": "Undo takes back your last move.",
-    "zh-Hans": "撤回可以收回上一步。"
+    "zh-Hans": "撤回可以收回上一步。",
+    "de": "„Rückgängig“ nimmt deinen letzten Zug zurück.",
+    "fr": "« Annuler » revient sur votre dernier coup.",
+    "ja": "「戻す」で直前の移動を取り消せます。"
   },
   "hint.tool": {
     "en": "Hint shows a good next move.",
-    "zh-Hans": "提示会标出下一步可以怎么走。"
+    "zh-Hans": "提示会标出下一步可以怎么走。",
+    "de": "„Tipp“ zeigt dir einen guten nächsten Zug.",
+    "fr": "« Indice » vous montre un bon prochain coup.",
+    "ja": "「ヒント」で次のおすすめの一手がわかります。"
   },
   "hint.later": {
     "en": "No hint this time. You weren't charged.",
-    "zh-Hans": "这次没有算出提示，没有扣金币。"
+    "zh-Hans": "这次没有算出提示，没有扣金币。",
+    "de": "Diesmal gibt es keinen Tipp. Es wurde nichts berechnet.",
+    "fr": "Pas d’indice cette fois. Rien ne vous a été débité.",
+    "ja": "今回はヒントを出せませんでした。\nコインは減っていません。"
   },
   "tool.undo": {
     "en": "Undo",
-    "zh-Hans": "撤回"
+    "zh-Hans": "撤回",
+    "de": "Rückgängig",
+    "fr": "Annuler",
+    "ja": "戻す"
   },
   "tool.hint": {
     "en": "Hint",
-    "zh-Hans": "提示"
+    "zh-Hans": "提示",
+    "de": "Tipp",
+    "fr": "Indice",
+    "ja": "ヒント"
   },
   "tool.free": {
     "en": "Free",
-    "zh-Hans": "免费"
+    "zh-Hans": "免费",
+    "de": "Gratis",
+    "fr": "Gratuit",
+    "ja": "無料"
   },
   "tool.price": {
     "en": "{0:N0}",
-    "zh-Hans": "{0:N0}"
+    "zh-Hans": "{0:N0}",
+    "de": "{0:N0}",
+    "fr": "{0:N0}",
+    "ja": "{0:N0}"
   },
   "tool.spend": {
     "en": "-{0:N0}",
-    "zh-Hans": "-{0:N0}"
+    "zh-Hans": "-{0:N0}",
+    "de": "-{0:N0}",
+    "fr": "-{0:N0}",
+    "ja": "-{0:N0}"
   },
   "result.addBox": {
     "en": "Add a Box",
-    "zh-Hans": "加一只空盒"
+    "zh-Hans": "加一只空盒",
+    "de": "Box hinzufügen",
+    "fr": "Boîte en plus",
+    "ja": "ボックスを追加"
   },
   "result.addBoxFree": {
     "en": "Add a Box · Free",
-    "zh-Hans": "加一只空盒 · 免费"
+    "zh-Hans": "加一只空盒 · 免费",
+    "de": "Box hinzufügen · Gratis",
+    "fr": "Boîte en plus · Gratuit",
+    "ja": "ボックスを追加 · 無料"
   },
   "result.addBoxNote": {
     "en": "Keep this board and get one empty box.",
-    "zh-Hans": "保留现在的盘面，多一只空盒。"
+    "zh-Hans": "保留现在的盘面，多一只空盒。",
+    "de": "Weiterspielen mit einer leeren Box mehr.",
+    "fr": "Gardez ce plateau, avec une boîte vide en plus.",
+    "ja": "今の並びのまま、空のボックスが1つ増えます。"
   },
   "result.stuck": {
     "en": "No way out from here",
-    "zh-Hans": "这里走不下去了"
+    "zh-Hans": "这里走不下去了",
+    "de": "Hier geht’s nicht weiter",
+    "fr": "Aucune issue possible",
+    "ja": "ここからは進めません"
   },
   "result.stuckNote": {
     "en": "Undo or start over.",
-    "zh-Hans": "可以撤回或重开。"
+    "zh-Hans": "可以撤回或重开。",
+    "de": "Zug zurücknehmen oder neu starten.",
+    "fr": "Annulez ou recommencez.",
+    "ja": "1手戻すか、最初からやり直せます。"
   },
   "result.undo": {
     "en": "Undo · {0:N0} coins",
-    "zh-Hans": "撤回 · {0:N0} 金币"
+    "zh-Hans": "撤回 · {0:N0} 金币",
+    "de": "Rückgängig · {0:N0} Münzen",
+    "fr": "Annuler · {0:N0} pièces",
+    "ja": "戻す · {0:N0}コイン"
   },
   "result.undoFree": {
     "en": "Undo · Free",
-    "zh-Hans": "撤回 · 免费"
+    "zh-Hans": "撤回 · 免费",
+    "de": "Rückgängig · Gratis",
+    "fr": "Annuler · Gratuit",
+    "ja": "戻す · 無料"
   },
   "confirm.extraBox": {
     "en": "Start over? The box you added won't carry over.",
-    "zh-Hans": "要重开吗？加上的空盒不会保留。"
+    "zh-Hans": "要重开吗？加上的空盒不会保留。",
+    "de": "Neu starten? Die zusätzliche Box geht dabei verloren.",
+    "fr": "Recommencer ? La boîte ajoutée ne sera pas conservée.",
+    "ja": "最初からやり直しますか？\n追加したボックスはなくなります。"
   },
   "confirm.retry": {
     "en": "Start Over",
-    "zh-Hans": "重开"
+    "zh-Hans": "重开",
+    "de": "Neu starten",
+    "fr": "Recommencer",
+    "ja": "やり直す"
   },
   "confirm.keep": {
     "en": "Cancel",
-    "zh-Hans": "取消"
+    "zh-Hans": "取消",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "ja": "キャンセル"
   },
   "settings.debugCoins": {
     "en": "Add 1000 Coins",
-    "zh-Hans": "加 1000 金币"
+    "zh-Hans": "加 1000 金币",
+    "de": "1000 Münzen hinzufügen",
+    "fr": "Ajouter 1000 pièces",
+    "ja": "1000コインを追加"
   },
   "result.won": {
     "en": "Level Complete",
-    "zh-Hans": "整理完成"
+    "zh-Hans": "整理完成",
+    "de": "Level geschafft",
+    "fr": "Niveau terminé",
+    "ja": "レベルクリア"
   },
   "result.lost": {
     "en": "No More Moves",
-    "zh-Hans": "没有可走的步了"
+    "zh-Hans": "没有可走的步了",
+    "de": "Keine Züge mehr",
+    "fr": "Plus aucun coup",
+    "ja": "動かせる手がありません"
   },
   "result.next": {
     "en": "Next Level",
-    "zh-Hans": "下一关"
+    "zh-Hans": "下一关",
+    "de": "Nächstes Level",
+    "fr": "Niveau suivant",
+    "ja": "次のレベルへ"
   },
   "result.retry": {
     "en": "Retry",
-    "zh-Hans": "重来"
+    "zh-Hans": "重来",
+    "de": "Neu starten",
+    "fr": "Réessayer",
+    "ja": "もう一度"
   },
   "result.coins": {
     "en": "+{0:N0}",
-    "zh-Hans": "+{0:N0}"
+    "zh-Hans": "+{0:N0}",
+    "de": "+{0:N0}",
+    "fr": "+{0:N0}",
+    "ja": "+{0:N0}"
   },
   "result.milestone": {
     "en": "Milestone +{0:N0}",
-    "zh-Hans": "里程碑 +{0:N0}"
+    "zh-Hans": "里程碑 +{0:N0}",
+    "de": "Meilenstein +{0:N0}",
+    "fr": "Étape clé +{0:N0}",
+    "ja": "節目ボーナス +{0:N0}"
   },
   "settings.title": {
     "en": "Settings",
-    "zh-Hans": "设置"
+    "zh-Hans": "设置",
+    "de": "Einstellungen",
+    "fr": "Réglages",
+    "ja": "設定"
   },
   "settings.sound": {
     "en": "Sound",
-    "zh-Hans": "声音"
+    "zh-Hans": "声音",
+    "de": "Ton",
+    "fr": "Son",
+    "ja": "サウンド"
   },
   "settings.haptics": {
     "en": "Haptics",
-    "zh-Hans": "震动"
+    "zh-Hans": "震动",
+    "de": "Vibration",
+    "fr": "Vibrations",
+    "ja": "振動"
   },
   "settings.moveSpeed": {
     "en": "Move Speed",
-    "zh-Hans": "移动速度"
+    "zh-Hans": "移动速度",
+    "de": "Tempo",
+    "fr": "Vitesse",
+    "ja": "移動スピード"
   },
   "settings.moveSpeed.default": {
     "en": "Default",
-    "zh-Hans": "标准"
+    "zh-Hans": "标准",
+    "de": "Normal",
+    "fr": "Normale",
+    "ja": "標準"
   },
   "settings.moveSpeed.fast": {
     "en": "Fast",
-    "zh-Hans": "快速"
+    "zh-Hans": "快速",
+    "de": "Schnell",
+    "fr": "Rapide",
+    "ja": "はやい"
   },
   "settings.colorAssist": {
     "en": "Color Assist",
-    "zh-Hans": "色彩辅助"
+    "zh-Hans": "色彩辅助",
+    "de": "Farbhilfe",
+    "fr": "Aide aux couleurs",
+    "ja": "カラーアシスト"
   },
   "settings.howToPlay": {
     "en": "How to Play",
-    "zh-Hans": "玩法说明"
+    "zh-Hans": "玩法说明",
+    "de": "Spielanleitung",
+    "fr": "Comment jouer",
+    "ja": "遊び方"
   },
   "settings.privacy": {
     "en": "Privacy Policy",
-    "zh-Hans": "隐私政策"
+    "zh-Hans": "隐私政策",
+    "de": "Datenschutzerklärung",
+    "fr": "Politique de confidentialité",
+    "ja": "プライバシーポリシー"
   },
   "guide.title": {
     "en": "How to Play",
-    "zh-Hans": "玩法说明"
+    "zh-Hans": "玩法说明",
+    "de": "Spielanleitung",
+    "fr": "Comment jouer",
+    "ja": "遊び方"
   },
   "guide.step1.title": {
     "en": "Move matching items",
-    "zh-Hans": "移动同色口红"
+    "zh-Hans": "移动同色口红",
+    "de": "Gleiches zu Gleichem",
+    "fr": "Associez les teintes",
+    "ja": "同じ色を動かす"
   },
   "guide.step1.body": {
     "en": "Tap a box, then tap another box with the same shade on top.",
-    "zh-Hans": "点一个盒子，再点另一个顶上是同一色号的盒子。"
+    "zh-Hans": "点一个盒子，再点另一个\n顶上是同一色号的盒子。",
+    "de": "Tippe auf eine Box und dann auf eine andere, in der oben derselbe Farbton liegt.",
+    "fr": "Touchez une boîte, puis une autre dont le dessus est de la même teinte.",
+    "ja": "ボックスをタップし、いちばん上が\n同じ色のボックスをタップします。"
   },
   "guide.step2.title": {
     "en": "Use an empty box",
-    "zh-Hans": "善用空盒"
+    "zh-Hans": "善用空盒",
+    "de": "Leere Boxen nutzen",
+    "fr": "Utilisez une boîte vide",
+    "ja": "空のボックスを使う"
   },
   "guide.step2.body": {
     "en": "An empty box can hold items while you free the shade you need.",
-    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。"
+    "zh-Hans": "空盒可以先放一放，好腾出你要的色号。",
+    "de": "Eine leere Box ist ein guter Zwischenplatz, bis du den passenden Farbton erreichst.",
+    "fr": "Une boîte vide peut servir de réserve le temps de libérer la teinte voulue.",
+    "ja": "ほしい色を取り出すまでの\n仮置き場所に使えます。"
   },
   "guide.step3.title": {
     "en": "Fill only what fits",
-    "zh-Hans": "放得下多少移多少"
+    "zh-Hans": "放得下多少移多少",
+    "de": "Nur so viel, wie passt",
+    "fr": "Selon la place libre",
+    "ja": "入る分だけ移動"
   },
   "guide.step3.body": {
     "en": "If the target box has fewer empty slots, only some items will move.",
-    "zh-Hans": "目标盒空位不够时，只会移过去一部分。"
+    "zh-Hans": "目标盒空位不够时，只会移过去一部分。",
+    "de": "Hat die Zielbox zu wenig Platz, wandert nur ein Teil hinein.",
+    "fr": "S’il manque de la place dans la boîte, seule une partie sera déplacée.",
+    "ja": "移動先の空きが足りないときは、\n入る分だけ移動します。"
   },
   "guide.done": {
     "en": "Got it",
-    "zh-Hans": "知道了"
+    "zh-Hans": "知道了",
+    "de": "Alles klar",
+    "fr": "Compris",
+    "ja": "わかりました"
   },
   "vanity.title": {
     "en": "My Vanity",
-    "zh-Hans": "我的梳妆台"
+    "zh-Hans": "我的梳妆台",
+    "de": "Schminktisch",
+    "fr": "Ma coiffeuse",
+    "ja": "マイドレッサー"
   },
   "vanity.locked": {
     "en": "Level {0}",
-    "zh-Hans": "第 {0} 关"
+    "zh-Hans": "第 {0} 关",
+    "de": "Level {0}",
+    "fr": "Niv. {0}",
+    "ja": "レベル{0}"
   },
   "vanity.styles": {
     "en": "Styles",
-    "zh-Hans": "外观"
+    "zh-Hans": "外观",
+    "de": "Stile",
+    "fr": "Styles",
+    "ja": "スタイル"
   },
   "vanity.use": {
     "en": "Use",
-    "zh-Hans": "使用"
+    "zh-Hans": "使用",
+    "de": "Verwenden",
+    "fr": "Utiliser",
+    "ja": "使う"
   },
   "vanity.inUse": {
     "en": "In Use",
-    "zh-Hans": "使用中"
+    "zh-Hans": "使用中",
+    "de": "Aktiv",
+    "fr": "En place",
+    "ja": "使用中"
   },
   "vanity.owned": {
     "en": "Owned",
-    "zh-Hans": "已拥有"
+    "zh-Hans": "已拥有",
+    "de": "Vorhanden",
+    "fr": "Obtenu",
+    "ja": "入手済み"
   },
   "vanity.remove": {
     "en": "Remove",
-    "zh-Hans": "取下"
+    "zh-Hans": "取下",
+    "de": "Entfernen",
+    "fr": "Retirer",
+    "ja": "はずす"
   },
   "vanity.clearLevel": {
     "en": "Clear Level {0}",
-    "zh-Hans": "通关第 {0} 关获得"
+    "zh-Hans": "通关第 {0} 关获得",
+    "de": "Ab Level {0}",
+    "fr": "Finir le niveau {0}",
+    "ja": "レベル{0}で入手"
   },
   "style.box_classic": {
     "en": "Classic Box",
-    "zh-Hans": "经典收纳盒"
+    "zh-Hans": "经典收纳盒",
+    "de": "Klassische Box",
+    "fr": "Boîte classique",
+    "ja": "クラシックボックス"
   },
   "style.box_clear": {
     "en": "Crystal Clear Box",
-    "zh-Hans": "高透收纳盒"
+    "zh-Hans": "高透收纳盒",
+    "de": "Kristallklare Box",
+    "fr": "Boîte cristal",
+    "ja": "クリスタルボックス"
   },
   "style.box_champagne": {
     "en": "Champagne Trim Box",
-    "zh-Hans": "香槟金边收纳盒"
+    "zh-Hans": "香槟金边收纳盒",
+    "de": "Box mit Champagnerrand",
+    "fr": "Boîte à bord champagne",
+    "ja": "シャンパンゴールドの\nボックス"
   },
   "style.box_rose_gold": {
     "en": "Rose Gold Trim Box",
-    "zh-Hans": "玫瑰金边收纳盒"
+    "zh-Hans": "玫瑰金边收纳盒",
+    "de": "Box mit Roségoldrand",
+    "fr": "Boîte à bord or rose",
+    "ja": "ローズゴールドの\nボックス"
   },
   "style.table_marble": {
     "en": "Marble Tabletop",
-    "zh-Hans": "大理石台面"
+    "zh-Hans": "大理石台面",
+    "de": "Marmorplatte",
+    "fr": "Plateau en marbre",
+    "ja": "大理石の天板"
   },
   "style.tray_velvet": {
     "en": "Velvet Tray",
-    "zh-Hans": "丝绒首饰托盘"
+    "zh-Hans": "丝绒首饰托盘",
+    "de": "Samttablett",
+    "fr": "Présentoir en velours",
+    "ja": "ベルベットトレイ"
   },
   "unlock.continue": {
     "en": "Continue",
-    "zh-Hans": "继续"
+    "zh-Hans": "继续",
+    "de": "Weiter",
+    "fr": "Continuer",
+    "ja": "つづける"
   },
   "unlock.vanity": {
     "en": "View Vanity",
-    "zh-Hans": "去梳妆台看看"
+    "zh-Hans": "去梳妆台看看",
+    "de": "Zum Schminktisch",
+    "fr": "Voir la coiffeuse",
+    "ja": "ドレッサーを見る"
   },
   "unlock.3.title": {
     "en": "Collector's Red Lipstick",
-    "zh-Hans": "正红口红典藏款"
+    "zh-Hans": "正红口红典藏款",
+    "de": "Roter Sammler-Lippenstift",
+    "fr": "Rouge à lèvres collector",
+    "ja": "コレクター仕様の赤リップ"
   },
   "unlock.3.body": {
     "en": "Your red lipsticks now come in a polished metal case.",
-    "zh-Hans": "关卡里的正红口红换上了抛光金属外壳。"
+    "zh-Hans": "关卡里的正红口红，\n换上了抛光金属外壳。",
+    "de": "Deine roten Lippenstifte stecken jetzt in einer polierten Metallhülse.",
+    "fr": "Vos rouges à lèvres rouges ont désormais un étui en métal poli.",
+    "ja": "赤いリップが、磨き上げた\nメタルケースに変わりました。"
   },
   "unlock.5.title": {
     "en": "Crystal Brush Holder",
-    "zh-Hans": "高透亚克力刷具筒"
+    "zh-Hans": "高透亚克力刷具筒",
+    "de": "Kristallklarer Pinselhalter",
+    "fr": "Porte-pinceaux cristal",
+    "ja": "クリスタルブラシホルダー"
   },
   "unlock.5.body": {
     "en": "A new piece for your vanity, plus a clear box style.",
-    "zh-Hans": "梳妆台多了一件摆件，还送你一款高透收纳盒。"
+    "zh-Hans": "梳妆台多了一件摆件，\n还送你一款高透收纳盒。",
+    "de": "Neu auf deinem Schminktisch, dazu ein kristallklarer Boxstil.",
+    "fr": "Un objet pour votre coiffeuse, et une boîte cristal en plus.",
+    "ja": "ドレッサーに新アイテム。\nクリスタルボックスも手に入りました。"
   },
   "unlock.10.title": {
     "en": "Magnetic Eyeshadow Palette",
-    "zh-Hans": "磁吸多色眼影盘"
+    "zh-Hans": "磁吸多色眼影盘",
+    "de": "Magnetische Lidschattenpalette",
+    "fr": "Palette de fards magnétique",
+    "ja": "マグネット式アイシャドウパレット"
   },
   "unlock.10.body": {
     "en": "Sort it in this level.",
-    "zh-Hans": "这一关就来整理它。"
+    "zh-Hans": "这一关就来整理它。",
+    "de": "Räume sie in diesem Level ein.",
+    "fr": "À vous de la ranger dans ce niveau.",
+    "ja": "このレベルで整理してみましょう。"
   },
   "unlock.20.title": {
     "en": "Frosted Foundation Bottle",
-    "zh-Hans": "磨砂粉底液瓶"
+    "zh-Hans": "磨砂粉底液瓶",
+    "de": "Mattierte Foundation-Flasche",
+    "fr": "Fond de teint en flacon givré",
+    "ja": "フロストボトルのファンデーション"
   },
   "unlock.20.body": {
     "en": "Sort it in this level.",
-    "zh-Hans": "这一关就来整理它。"
+    "zh-Hans": "这一关就来整理它。",
+    "de": "Räume sie in diesem Level ein.",
+    "fr": "À vous de le ranger dans ce niveau.",
+    "ja": "このレベルで整理してみましょう。"
   },
   "common.saveFailed": {
     "en": "Couldn't save. Please try again.",
-    "zh-Hans": "没有保存成功，请再试一次。"
+    "zh-Hans": "没有保存成功，请再试一次。",
+    "de": "Speichern fehlgeschlagen. Bitte versuche es noch einmal.",
+    "fr": "Échec de l’enregistrement. Veuillez réessayer.",
+    "ja": "保存できませんでした。\nもう一度お試しください。"
   },
   "shop.title": {
     "en": "Coins",
-    "zh-Hans": "金币"
+    "zh-Hans": "金币",
+    "de": "Münzen",
+    "fr": "Pièces",
+    "ja": "コイン"
   },
   "shop.unit": {
     "en": "coins",
-    "zh-Hans": "金币"
+    "zh-Hans": "金币",
+    "de": "Münzen",
+    "fr": "pièces",
+    "ja": "コイン"
   },
   "shop.unavailable": {
     "en": "Shop isn't available right now.",
-    "zh-Hans": "商店暂时打不开。"
+    "zh-Hans": "商店暂时打不开。",
+    "de": "Der Shop ist gerade nicht verfügbar.",
+    "fr": "La boutique est indisponible pour le moment.",
+    "ja": "現在ショップを利用できません。"
   },
   "shop.note": {
     "en": "Coins are used up as you play and can't be restored as a purchase. With iCloud on, they're backed up to your iCloud account. Without it, deleting the app removes them.",
-    "zh-Hans": "金币用完即止，不能作为已购项目恢复。\n开启 iCloud 时，金币会备份到你的 iCloud 账户；\n没有开启时，删除应用会丢失金币。"
+    "zh-Hans": "金币用完即止，不能作为已购项目恢复。\n开启 iCloud 时，金币会备份到你的 iCloud 账户；\n没有开启时，删除应用会丢失金币。",
+    "de": "Münzen werden beim Spielen verbraucht und lassen sich nicht als Kauf wiederherstellen. Mit iCloud werden sie in deinem iCloud-Account gesichert. Ohne iCloud gehen sie beim Löschen der App verloren.",
+    "fr": "Les pièces se dépensent en jouant et ne peuvent pas être restaurées comme un achat. Avec iCloud, elles sont sauvegardées sur votre compte iCloud. Sans iCloud, supprimer l’app les efface.",
+    "ja": "コインは消費アイテムのため、購入の復元はできません。\niCloudがオンのときは、iCloudアカウントに\nバックアップされます。オフのときは、\nAppを削除するとコインも失われます。"
   },
   "shop.added": {
     "en": "{0:N0} coins added.",
-    "zh-Hans": "已到账 {0:N0} 金币。"
+    "zh-Hans": "已到账 {0:N0} 金币。",
+    "de": "{0:N0} Münzen erhalten.",
+    "fr": "{0:N0} pièces ajoutées.",
+    "ja": "{0:N0}コインを追加しました。"
   },
   "shop.arrived": {
     "en": "Your {0:N0} coins have arrived.",
-    "zh-Hans": "你购买的 {0:N0} 金币已到账。"
+    "zh-Hans": "你购买的 {0:N0} 金币已到账。",
+    "de": "Deine {0:N0} Münzen sind da.",
+    "fr": "Vos {0:N0} pièces sont arrivées.",
+    "ja": "購入した{0:N0}コインが届きました。"
   },
   "shop.pending": {
     "en": "Waiting for approval. Coins will arrive once it's approved.",
-    "zh-Hans": "正在等待批准，批准后金币会到账。"
+    "zh-Hans": "正在等待批准，批准后金币会到账。",
+    "de": "Warten auf Genehmigung. Die Münzen kommen, sobald sie erteilt ist.",
+    "fr": "En attente d’approbation. Les pièces arriveront une fois l’achat approuvé.",
+    "ja": "承認待ちです。\n承認されるとコインが届きます。"
   },
   "shop.failed": {
     "en": "Purchase failed. Please try again.",
-    "zh-Hans": "购买失败，请再试一次。"
+    "zh-Hans": "购买失败，请再试一次。",
+    "de": "Kauf fehlgeschlagen. Bitte versuche es noch einmal.",
+    "fr": "L’achat a échoué. Veuillez réessayer.",
+    "ja": "購入できませんでした。\nもう一度お試しください。"
   },
   "shop.delayed": {
     "en": "Payment received. Your {0:N0} coins will arrive soon.",
-    "zh-Hans": "已收到付款，{0:N0} 金币稍后到账。"
+    "zh-Hans": "已收到付款，{0:N0} 金币稍后到账。",
+    "de": "Zahlung erhalten. Deine {0:N0} Münzen kommen in Kürze.",
+    "fr": "Paiement reçu. Vos {0:N0} pièces arriveront bientôt.",
+    "ja": "お支払いを確認しました。\n{0:N0}コインはまもなく届きます。"
   }
 }

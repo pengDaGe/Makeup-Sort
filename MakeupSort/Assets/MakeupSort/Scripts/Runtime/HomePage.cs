@@ -51,7 +51,7 @@ namespace MakeupSort.Runtime
             title.text = ui.Strings.Get("app.title");
             UiKit.Place(title.rectTransform, top, Vector2.zero, new Vector2(ContentWidth, 88f));
 
-            page.progress = UiKit.AddText(content, "Progress", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+            page.progress = UiKit.AddText(content, "Progress", ui.BodyFont, 16, UiColors.TextPrimary);
             UiKit.Place(page.progress.rectTransform, top, new Vector2(0f, -92f), new Vector2(ContentWidth, 24f));
 
             page.ContinueButton = UiKit.AddButton(content, "Continue", ui, ButtonStyle.Primary, ui.Strings.Get("home.continue"),
@@ -131,13 +131,13 @@ namespace MakeupSort.Runtime
                 Button.DimsWhenDisabled = false;
                 Button.AddFace(skin, UiColors.Panel, Radius, false);
                 ring = UiKit.AddRing(Button.Body, "Ring", skin, UiColors.Accent, Radius);
-                number = UiKit.AddText(Button.Body, "Number", skin.titleFont, 17, UiColors.TextPrimary);
+                number = UiKit.AddText(Button.Body, "Number", ui.TitleFont, 17, UiColors.TextPrimary);
                 number.text = levelId.ToString();
                 UiKit.Stretch(number.rectTransform);
                 if (ui.GetDifficultyName(difficulty) is string difficultyName)
                 {
                     number.rectTransform.offsetMin = new Vector2(0f, 10f);
-                    tag = UiKit.AddText(Button.Body, "Difficulty", skin.titleFont, 9, UiColors.TextPrimary);
+                    tag = UiKit.AddText(Button.Body, "Difficulty", ui.TitleFont, 9, UiColors.TextPrimary);
                     tag.text = difficultyName;
                     UiKit.Place(tag.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(58f, 12f));
                 }

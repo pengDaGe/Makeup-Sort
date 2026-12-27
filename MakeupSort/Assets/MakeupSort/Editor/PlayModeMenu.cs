@@ -10,6 +10,9 @@ namespace MakeupSort.Editor
     {
         const string English = "Makeup Sort/Language/English";
         const string Chinese = "Makeup Sort/Language/Simplified Chinese";
+        const string German = "Makeup Sort/Language/German";
+        const string French = "Makeup Sort/Language/French";
+        const string Japanese = "Makeup Sort/Language/Japanese";
 
         [MenuItem(English)]
         static void UseEnglish() => EditorPrefs.SetString(GameApp.EditorLanguageKey, "en");
@@ -17,11 +20,29 @@ namespace MakeupSort.Editor
         [MenuItem(Chinese)]
         static void UseChinese() => EditorPrefs.SetString(GameApp.EditorLanguageKey, "zh-Hans");
 
+        [MenuItem(German)]
+        static void UseGerman() => EditorPrefs.SetString(GameApp.EditorLanguageKey, "de");
+
+        [MenuItem(French)]
+        static void UseFrench() => EditorPrefs.SetString(GameApp.EditorLanguageKey, "fr");
+
+        [MenuItem(Japanese)]
+        static void UseJapanese() => EditorPrefs.SetString(GameApp.EditorLanguageKey, "ja");
+
         [MenuItem(English, true)]
         static bool CheckEnglish() => Check(English, "en");
 
         [MenuItem(Chinese, true)]
         static bool CheckChinese() => Check(Chinese, "zh-Hans");
+
+        [MenuItem(German, true)]
+        static bool CheckGerman() => Check(German, "de");
+
+        [MenuItem(French, true)]
+        static bool CheckFrench() => Check(French, "fr");
+
+        [MenuItem(Japanese, true)]
+        static bool CheckJapanese() => Check(Japanese, "ja");
 
         [MenuItem("Makeup Sort/Clear Save")]
         static void ClearSave()

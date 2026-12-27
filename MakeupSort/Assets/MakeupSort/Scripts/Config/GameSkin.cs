@@ -47,6 +47,15 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>里程碑物品的展示图和声音。</summary>
+        /// <summary>一种语言的界面字体，由 tools/fonts/build_fonts.py 生成。</summary>
+        [Serializable]
+        public sealed class LanguageFonts
+        {
+            public string language;
+            public Font body;
+            public Font title;
+        }
+
         [Serializable]
         public sealed class MilestoneArt
         {
@@ -100,7 +109,7 @@ namespace MakeupSort.Runtime
         /// <summary>How to Play 三页插图，按页码排列。</summary>
         public Sprite[] guides = Array.Empty<Sprite>();
 
-        /// <summary>游戏名和页面标题。</summary>
+        /// <summary>游戏名，以及拉丁字母语言的页面标题。</summary>
         public Font displayFont;
 
         /// <summary>正文、按钮和提示。</summary>
@@ -108,6 +117,9 @@ namespace MakeupSort.Runtime
 
         /// <summary>关卡号和弹层标题。</summary>
         public Font titleFont;
+
+        /// <summary>中文和日文各用一套，汉字字形不同，不能混用。</summary>
+        public LanguageFonts[] languageFonts = Array.Empty<LanguageFonts>();
 
         public AudioClip reject;
         public AudioClip levelComplete;

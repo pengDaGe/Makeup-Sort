@@ -12,18 +12,12 @@ namespace MakeupSort.Core
     {
         public const string SourceLanguage = "en";
 
-        /// <summary>第一版的五种语言。译文还没加进文案表的语言先显示英文。</summary>
-        static readonly string[] LaunchLanguages = { SourceLanguage, "zh-Hans", "de", "fr", "ja" };
-
-        /// <summary>
-        /// 可以给玩家看的语言。iOS 自带的后备字体缺不少简体字，中文要等里程碑 11 配好字体再加进来，
-        /// 在此之前只能在编辑器和测试里指定。
-        /// </summary>
-        public static readonly IReadOnlyList<string> ShippedLanguages = new[] { SourceLanguage };
+        /// <summary>第一版的五种语言。加新语言时先补译文和字体，再加进这里。</summary>
+        public static readonly IReadOnlyList<string> ShippedLanguages = new[] { SourceLanguage, "zh-Hans", "de", "fr", "ja" };
 
         readonly Dictionary<string, Dictionary<string, string>> entries;
         readonly Action<string> onMissing;
-        readonly CultureInfo culture;
+        readonly NumberFormatInfo numbers;
 
         /// <param name="preferredLanguage">系统的首选语言，例如 zh-Hans-CN。</param>
         /// <param name="onMissing">某条文案缺当前语言的译文时调用。</param>
@@ -31,9 +25,10 @@ namespace MakeupSort.Core
         {
             entries = GameJson.Parse<Dictionary<string, Dictionary<string, string>>>(json);
             this.onMissing = onMissing;
-            Languages = LaunchLanguages.Where(language => entries.Values.Any(texts => texts.ContainsKey(language))).ToArray();
+            Languages = ShippedLanguages.Where(language => entries.Values.Any(texts => texts.ContainsKey(language))).ToArray();
             Language = Match(preferredLanguage, Languages);
-            culture = CultureInfo.GetCultureInfo(Language);
+            numbers = (NumberFormatInfo)NumberFormatInfo.InvariantInfo.Clone();
+            numbers.NumberGroupSeparator = GetGroupSeparator(Language);
         }
 
         /// <summary>文案表里已经有译文的语言。</summary>
@@ -54,8 +49,18 @@ namespace MakeupSort.Core
                 text = texts[SourceLanguage];
             }
 
-            return args.Length == 0 ? text : string.Format(culture, text, args);
+            return args.Length == 0 ? text : string.Format(numbers, text, args);
         }
+
+        /// <summary>
+        /// 千位分隔符。不查系统的语言数据：各平台不一致，法语还可能给出字体里没有的窄空格。
+        /// </summary>
+        static string GetGroupSeparator(string language) => language switch
+        {
+            "de" => ".",
+            "fr" => "\u00a0",
+            _ => ","
+        };
 
         /// <summary>在 languages 里找系统语言。地区变体归到各自语言，繁体中文等找不到的一律用英文。</summary>
         public static string Match(string preferred, IEnumerable<string> languages)

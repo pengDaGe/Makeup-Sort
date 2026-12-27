@@ -54,6 +54,15 @@ namespace MakeupSort.Runtime
         public GameFeedback Feedback;
         public StringTable Strings;
 
+        /// <summary>正文、按钮和提示。</summary>
+        public Font BodyFont;
+
+        /// <summary>关卡号、弹层标题和数字。</summary>
+        public Font TitleFont;
+
+        /// <summary>设置、商店等页面的标题。游戏名固定用 Skin.displayFont。</summary>
+        public Font PageTitleFont;
+
         /// <summary>难度名称。普通关不标难度，返回 null。</summary>
         public string GetDifficultyName(string difficulty) => difficulty switch
         {
@@ -78,6 +87,8 @@ namespace MakeupSort.Runtime
         // 圆角贴图的圆角半径和投影贴图的外边，单位 pt。
         const float ArtRadius = 16f;
         const float ShadowMargin = 12f;
+
+        internal const float MinShrink = 0.85f;
 
         public static RectTransform AddRect(Transform parent, string name)
         {
@@ -105,6 +116,14 @@ namespace MakeupSort.Runtime
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
             return text;
+        }
+
+        /// <summary>译文放不下时缩小，最多缩到原字号的 85%。</summary>
+        public static void AllowShrink(Text text)
+        {
+            text.resizeTextForBestFit = true;
+            text.resizeTextMaxSize = text.fontSize;
+            text.resizeTextMinSize = Mathf.CeilToInt(text.fontSize * MinShrink);
         }
 
         /// <summary>圆角矩形。radius 可以和贴图自带的 16 pt 不同。</summary>
@@ -141,7 +160,7 @@ namespace MakeupSort.Runtime
                 Stretch(AddRing(button.Body, "Ring", ui.Skin, UiColors.PanelStroke, radius).rectTransform);
             }
 
-            label = button.AddLabel(ui.Skin.bodyFont, text, primary ? UiColors.TextOnAccent : UiColors.TextPrimary);
+            label = button.AddLabel(ui.BodyFont, text, primary ? UiColors.TextOnAccent : UiColors.TextPrimary);
             Connect(button, ui, onClick);
             return button;
         }
@@ -168,6 +187,7 @@ namespace MakeupSort.Runtime
         {
             title = AddText(parent, "Title", font, size, UiColors.TextPrimary);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(166f, 44f));
+            AllowShrink(title);
             var back = AddIconButton(parent, "Back", ui, ui.Skin.iconBack, onBack);
             Place((RectTransform)back.transform, new Vector2(0f, 1f), new Vector2(16f, -8f), new Vector2(44f, 44f));
             return back;

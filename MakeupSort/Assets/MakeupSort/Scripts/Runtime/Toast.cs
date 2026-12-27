@@ -27,7 +27,7 @@ namespace MakeupSort.Runtime
             toast.group.alpha = 0f;
             UiKit.AddShadow(rect, ui.Skin, 18f, 4f);
             UiKit.AddPanel(rect, "Panel", ui.Skin, UiColors.Panel, 18f);
-            toast.label = UiKit.AddText(rect, "Label", ui.Skin.bodyFont, 15, UiColors.TextPrimary);
+            toast.label = UiKit.AddText(rect, "Label", ui.BodyFont, 15, UiColors.TextPrimary);
             UiKit.Place(toast.label.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(MaxTextWidth, 0f));
             return toast;
         }

@@ -19,6 +19,7 @@ namespace MakeupSort.Runtime
         const float CoinIconSize = 26f;
         const float CoinIconGap = 6f;
         const float NoteHeight = 24f;
+        const float SubtitleHeight = 24f;
         const float PriceIconSize = 20f;
 
         UiContext ui;
@@ -28,6 +29,7 @@ namespace MakeupSort.Runtime
         Text coins;
         Text milestone;
         WinReward reward;
+        float rewardHeight;
         Text title;
         Text subtitle;
         Text primaryLabel;
@@ -84,20 +86,20 @@ namespace MakeupSort.Runtime
             UiKit.Place(view.card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300f, CardHeight));
             UiKit.AddShadow(view.card, ui.Skin, 24f, 8f);
             UiKit.AddPanel(view.card, "Panel", ui.Skin, UiColors.Panel, 24f);
-            view.title = UiKit.AddText(view.card, "Title", ui.Skin.titleFont, 22, UiColors.TextPrimary);
+            view.title = UiKit.AddText(view.card, "Title", ui.TitleFont, 22, UiColors.TextPrimary);
             UiKit.Place(view.title.rectTransform, top, new Vector2(0f, -28f), new Vector2(280f, 32f));
-            view.subtitle = UiKit.AddText(view.card, "Subtitle", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
-            UiKit.Place(view.subtitle.rectTransform, top, new Vector2(0f, -66f), new Vector2(280f, 24f));
+            view.subtitle = UiKit.AddText(view.card, "Subtitle", ui.BodyFont, 16, UiColors.TextPrimary);
+            UiKit.Place(view.subtitle.rectTransform, top, new Vector2(0f, -66f), new Vector2(264f, SubtitleHeight));
 
             view.coinRow = UiKit.AddRect(view.card, "Coins");
             UiKit.Place(view.coinRow, top, new Vector2(0f, -98f), new Vector2(0f, 32f));
             var left = new Vector2(0f, 0.5f);
             UiKit.Place(UiKit.AddImage(view.coinRow, "Icon", Color.white, ui.Skin.iconCoin).rectTransform, left, Vector2.zero, Vector2.one * CoinIconSize);
-            view.coins = UiKit.AddText(view.coinRow, "Amount", ui.Skin.titleFont, 22, UiColors.TextPrimary);
+            view.coins = UiKit.AddText(view.coinRow, "Amount", ui.TitleFont, 22, UiColors.TextPrimary);
             view.coins.alignment = TextAnchor.MiddleLeft;
             view.coins.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place(view.coins.rectTransform, left, new Vector2(CoinIconSize + CoinIconGap, 0f), new Vector2(0f, 32f));
-            view.milestone = UiKit.AddText(view.card, "Milestone", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+            view.milestone = UiKit.AddText(view.card, "Milestone", ui.BodyFont, 16, UiColors.TextPrimary);
             UiKit.Place(view.milestone.rectTransform, top, new Vector2(0f, -132f), new Vector2(280f, 24f));
 
             view.Button = UiKit.AddButton(view.card, "Primary", ui, ButtonStyle.Primary, "", () => view.onPrimary(), out view.primaryLabel);
@@ -105,10 +107,10 @@ namespace MakeupSort.Runtime
             var center = new Vector2(0.5f, 0.5f);
             view.priceIcon = UiKit.AddImage(view.Button.Body, "Price Icon", Color.white, ui.Skin.iconCoin);
             UiKit.Place(view.priceIcon.rectTransform, center, Vector2.zero, Vector2.one * PriceIconSize);
-            view.price = UiKit.AddText(view.Button.Body, "Price", ui.Skin.bodyFont, 17, UiColors.TextOnAccent);
+            view.price = UiKit.AddText(view.Button.Body, "Price", ui.BodyFont, 17, UiColors.TextOnAccent);
             view.price.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place(view.price.rectTransform, center, Vector2.zero, new Vector2(0f, 50f));
-            view.note = UiKit.AddText(view.card, "Note", ui.Skin.bodyFont, 12, UiColors.TextMuted);
+            view.note = UiKit.AddText(view.card, "Note", ui.BodyFont, 12, UiColors.TextMuted);
             UiKit.Place(view.note.rectTransform, top, Vector2.zero, new Vector2(280f, 18f));
             view.SecondaryButton = UiKit.AddButton(view.card, "Secondary", ui, ButtonStyle.Secondary, "", () => view.onSecondary(), out view.secondaryLabel);
             UiKit.Place((RectTransform)view.SecondaryButton.transform, top, new Vector2(0f, -ButtonTop - SecondaryHeight), new Vector2(236f, 50f));
@@ -132,7 +134,6 @@ namespace MakeupSort.Runtime
             long cost = 0, string noteText = null, bool ready = true, Action dismiss = null)
         {
             var wasVisible = IsVisible;
-            var bottom = card.anchoredPosition.y - card.sizeDelta.y / 2f;
             onDismiss = dismiss;
             note.text = noteText ?? "";
             Button.interactable = ready;
@@ -146,16 +147,9 @@ namespace MakeupSort.Runtime
             onTertiary = tertiary;
             SecondaryButton.gameObject.SetActive(secondary != null);
             TertiaryButton.gameObject.SetActive(tertiary != null);
-            var rewardHeight = LayOutReward(earned);
+            rewardHeight = LayOutReward(earned);
             LayOutPrice(cost, ready);
-            var noteHeight = noteText != null ? NoteHeight : 0f;
-            note.rectTransform.anchoredPosition = new Vector2(0f, -ButtonTop - rewardHeight - 55f);
-            SetY(Button, -ButtonTop - rewardHeight);
-            SetY(SecondaryButton, -ButtonTop - rewardHeight - noteHeight - SecondaryHeight);
-            SetY(TertiaryButton, -ButtonTop - rewardHeight - noteHeight - 2f * SecondaryHeight);
-            var extra = tertiary != null ? SecondaryHeight : secondary != null ? 0f : -SecondaryHeight;
-            card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeight + rewardHeight + noteHeight + extra);
-            card.anchoredPosition = wasVisible ? new Vector2(0f, bottom + card.sizeDelta.y / 2f) : Vector2.zero;
+            LayOutCard(wasVisible);
             if (wasVisible)
             {
                 WriteReward(1f);
@@ -174,7 +168,30 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>弹层开着时临时换掉副标题，例如金币不够。</summary>
-        internal void ShowNotice(string text) => subtitle.text = text;
+        internal void ShowNotice(string text)
+        {
+            subtitle.text = text;
+            LayOutCard(true);
+        }
+
+        /// <summary>副标题在有些语言里要两行，多出的高度把下面的内容往下推。</summary>
+        void LayOutCard(bool keepBottom)
+        {
+            var bottom = card.anchoredPosition.y - card.sizeDelta.y / 2f;
+            var subtitleHeight = Mathf.Max(SubtitleHeight, Mathf.Ceil(subtitle.preferredHeight));
+            subtitle.rectTransform.sizeDelta = new Vector2(subtitle.rectTransform.sizeDelta.x, subtitleHeight);
+            var added = rewardHeight + subtitleHeight - SubtitleHeight;
+            var noteHeight = note.text.Length > 0 ? NoteHeight : 0f;
+            SetY(coinRow, -98f - subtitleHeight + SubtitleHeight);
+            SetY(milestone, -132f - subtitleHeight + SubtitleHeight);
+            SetY(note, -ButtonTop - added - 55f);
+            SetY(Button, -ButtonTop - added);
+            SetY(SecondaryButton, -ButtonTop - added - noteHeight - SecondaryHeight);
+            SetY(TertiaryButton, -ButtonTop - added - noteHeight - 2f * SecondaryHeight);
+            var buttons = TertiaryButton.gameObject.activeSelf ? SecondaryHeight : SecondaryButton.gameObject.activeSelf ? 0f : -SecondaryHeight;
+            card.sizeDelta = new Vector2(card.sizeDelta.x, CardHeight + added + noteHeight + buttons);
+            card.anchoredPosition = keepBottom ? new Vector2(0f, bottom + card.sizeDelta.y / 2f) : Vector2.zero;
+        }
 
         public void OnPointerClick(PointerEventData eventData)
         {

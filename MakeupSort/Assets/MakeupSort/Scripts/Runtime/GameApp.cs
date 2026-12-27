@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using MakeupSort.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -56,6 +57,8 @@ namespace MakeupSort.Runtime
 
         public Toast Toast { get; private set; }
 
+        internal StringTable Strings => ui.Strings;
+
         void Awake()
         {
             cloud = AppEnvironment.Cloud ?? CreateCloud();
@@ -64,12 +67,17 @@ namespace MakeupSort.Runtime
             Shop = new CoinShop(Save, AppEnvironment.CreateStore?.Invoke() ?? new UnityCoinStore(), Analytics);
             Shop.Finished += ShowPurchaseNotice;
             Feedback = GameFeedback.Create(transform, skin, Settings);
+            var strings = catalog.LoadStrings(AppEnvironment.PreferredLanguage);
+            var fonts = skin.languageFonts.FirstOrDefault(entry => entry.language == strings.Language);
             ui = new UiContext
             {
                 Skin = skin,
                 Settings = Settings,
                 Feedback = Feedback,
-                Strings = catalog.LoadStrings(AppEnvironment.PreferredLanguage)
+                Strings = strings,
+                BodyFont = fonts?.body ?? skin.bodyFont,
+                TitleFont = fonts?.title ?? skin.titleFont,
+                PageTitleFont = fonts?.title ?? skin.displayFont
             };
             Launch = LaunchPage.Create(transform, ui);
             Home = HomePage.Create(transform, ui, this, catalog);
@@ -157,7 +165,7 @@ namespace MakeupSort.Runtime
         }
 
         /// <summary>购买可能在离开商店之后才有结果，所以提示不归某一页管。</summary>
-        void ShowPurchaseNotice(PurchaseNotice notice, long coins)
+        internal void ShowPurchaseNotice(PurchaseNotice notice, long coins)
         {
             Toast.Show(ui.Strings.Get(notice switch
             {

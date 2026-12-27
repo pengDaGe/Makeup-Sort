@@ -49,7 +49,7 @@ namespace MakeupSort.Runtime
         {
             // 透明底板接住空白处的滑动。
             gameObject.AddComponent<Image>().color = Color.clear;
-            CloseButton = UiKit.AddTopBar(transform, ui, ui.Skin.displayFont, 22, app.Back, out var title);
+            CloseButton = UiKit.AddTopBar(transform, ui, ui.PageTitleFont, 22, app.Back, out var title);
             title.text = ui.Strings.Get("guide.title");
 
             var center = new Vector2(0.5f, 0.5f);
@@ -72,10 +72,10 @@ namespace MakeupSort.Runtime
                 var plate = UiKit.AddPanel(step, "Plate", ui.Skin, UiColors.Greige, 16f);
                 UiKit.Place(plate.rectTransform, top, new Vector2(0f, -16f), new Vector2(326f, 236f));
                 UiKit.Stretch(UiKit.AddImage(plate.transform, "Picture", Color.white, ui.Skin.guides[i]).rectTransform);
-                var heading = UiKit.AddText(step, "Heading", ui.Skin.titleFont, 20, UiColors.TextPrimary);
+                var heading = UiKit.AddText(step, "Heading", ui.TitleFont, 20, UiColors.TextPrimary);
                 heading.text = GetStepText(i, "title");
                 UiKit.Place(heading.rectTransform, top, new Vector2(0f, -268f), new Vector2(326f, 28f));
-                var body = UiKit.AddText(step, "Body", ui.Skin.bodyFont, 16, UiColors.TextPrimary);
+                var body = UiKit.AddText(step, "Body", ui.BodyFont, 16, UiColors.TextPrimary);
                 body.text = GetStepText(i, "body");
                 body.alignment = TextAnchor.UpperCenter;
                 UiKit.Place(body.rectTransform, top, new Vector2(0f, -304f), new Vector2(318f, 62f));

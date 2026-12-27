@@ -110,21 +110,21 @@ namespace MakeupSort.Runtime.Tests
             Assert.That(app.Home.ProgressText, Is.EqualTo("Level 3 / 30"));
         }
 
-        /// <summary>M23 的写死文字检查：中文界面里除了主标题，不应出现英文单词。</summary>
+        /// <summary>M23 的写死文字检查：中文和日文界面里除了主标题和 iCloud、App，不应出现英文单词。</summary>
         [UnityTest]
-        public IEnumerator ChineseUi_HasNoHardCodedEnglish()
+        public IEnumerator ChineseAndJapaneseUi_HasNoHardCodedEnglish([Values("zh-Hans-CN", "ja-JP")] string language)
         {
-            yield return BootScene.OpenHome(language: "zh-Hans-CN");
+            yield return BootScene.OpenHome(language: language);
             app = BootScene.App;
             BootScene.ClearThrough(9);
             app.OpenLevel(10);
             yield return BootScene.WaitForPage();
-            Assert.That(app.Level.Intro, Is.EqualTo("困难 · 50 金币"));
+            Assert.That(app.Level.Intro, Is.EqualTo(language == "ja-JP" ? "難しい · 50コイン" : "困难 · 50 金币"));
             yield return Win();
 
-            var english = new Page[] { app.Home, app.Level, app.SettingsPage, app.Guide }
+            var english = new Page[] { app.Home, app.Level, app.SettingsPage, app.Guide, app.Vanity, app.ShopPage }
                 .SelectMany(page => page.GetComponentsInChildren<Text>(true))
-                .Select(text => text.text)
+                .Select(text => text.text.Replace("iCloud", "").Replace("App", ""))
                 .Where(text => !text.StartsWith("Makeup Sort"))
                 .Where(text => System.Text.RegularExpressions.Regex.IsMatch(text, "[A-Za-z]"));
             Assert.That(english, Is.Empty);
