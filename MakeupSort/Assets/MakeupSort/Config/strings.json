@@ -451,7 +451,7 @@
     "en": "Clear Level {0}",
     "zh-Hans": "通关第 {0} 关获得",
     "de": "Ab Level {0}",
-    "fr": "Finir le niveau {0}",
+    "fr": "Au niveau {0}",
     "ja": "レベル{0}で入手"
   },
   "style.box_classic": {

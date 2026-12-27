@@ -39,3 +39,6 @@ Thumbs.db
 
 # Font sources
 tools/fonts/.cache/
+
+# Store screenshots, rebuilt by tools/store
+store/screenshots/

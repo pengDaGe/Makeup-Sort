@@ -4,7 +4,7 @@ namespace MakeupSort.Runtime
 {
     /// <summary>
     /// 把子节点收进 iPhone 安全区，避开刘海、灵动岛和底部 Home Indicator。
-    /// 里程碑 1 只预留安全区，不验收盘面可读。
+    /// iPhone Duo 外屏竖放时，右侧整条属于状态区，页面因此靠左，和系统应用一致。
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(RectTransform))]
@@ -32,7 +32,7 @@ namespace MakeupSort.Runtime
                 rectTransform = (RectTransform)transform;
             }
 
-            var safe = Screen.safeArea;
+            var safe = AppEnvironment.SafeArea();
             var screen = new Vector2Int(Screen.width, Screen.height);
             if (safe == lastSafeArea && screen == lastScreen)
             {

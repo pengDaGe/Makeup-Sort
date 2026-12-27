@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MakeupSort.Runtime
 {
@@ -10,6 +11,8 @@ namespace MakeupSort.Runtime
         public const string Continue = "rewarded_continue";
         public const string Daily = "rewarded_daily";
         public const string LevelEnd = "interstitial_level_end";
+
+        public static readonly IReadOnlyList<string> All = new[] { WinDouble, Hint, Continue, Daily, LevelEnd };
     }
 
     /// <summary>

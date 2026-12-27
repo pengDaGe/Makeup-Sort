@@ -69,9 +69,11 @@ namespace MakeupSort.Runtime.Tests
             yield return Tap(app.ShopPage.BuyButtons[1]);
             Assert.That(Store.Requested, Does.EndWith("coins1800"));
             Assert.That(app.ShopPage.BuyButtons.Any(b => b.interactable), Is.False, "等结果时不能再买。");
+            Assert.That(BootScene.Loading, Is.True, "等结果时显示系统加载。");
             Assert.That(app.Save.Balance, Is.EqualTo(300));
 
             Store.Pay("t1");
+            Assert.That(BootScene.Loading, Is.False);
             Assert.That(app.Save.Balance, Is.EqualTo(2100));
             Assert.That(Store.UnconfirmedCount, Is.Zero);
             Assert.That(app.Toast.Message, Is.EqualTo("1,800 coins added."));
@@ -88,12 +90,15 @@ namespace MakeupSort.Runtime.Tests
         {
             yield return Tap(app.Home.ShopButton);
             yield return Tap(app.ShopPage.BuyButtons[0]);
+            Assert.That(BootScene.Loading, Is.True);
             Store.Fail(cancelled: true);
+            Assert.That(BootScene.Loading, Is.False);
             Assert.That(app.Toast.Message, Is.Empty);
             Assert.That(Names(AnalyticsEvents.PurchaseCancel), Is.EqualTo(1));
 
             yield return Tap(app.ShopPage.BuyButtons[0]);
             Store.Fail(cancelled: false);
+            Assert.That(BootScene.Loading, Is.False);
             Assert.That(app.Toast.Message, Is.EqualTo("Purchase failed. Please try again."));
             Assert.That(Names(AnalyticsEvents.PurchaseFail), Is.EqualTo(1));
             Assert.That(app.Save.Balance, Is.EqualTo(300));
@@ -107,7 +112,9 @@ namespace MakeupSort.Runtime.Tests
             yield return Tap(app.Home.ShopButton);
             yield return Tap(app.ShopPage.BuyButtons[0]);
             var product = Store.Requested;
+            Assert.That(BootScene.Loading, Is.True);
             Store.Defer();
+            Assert.That(BootScene.Loading, Is.False);
             Assert.That(app.Toast.Message, Does.StartWith("Waiting for approval."));
             Assert.That(app.Save.Balance, Is.EqualTo(300));
 
@@ -148,6 +155,7 @@ namespace MakeupSort.Runtime.Tests
             File.Delete(file);
             Directory.CreateDirectory(file);
             Store.Pay("t1");
+            Assert.That(BootScene.Loading, Is.False);
             Assert.That(app.Toast.Message, Is.EqualTo("Payment received. Your 500 coins will arrive soon."));
             Assert.That(app.Save.Balance, Is.EqualTo(300));
             Assert.That(Store.UnconfirmedCount, Is.EqualTo(1));

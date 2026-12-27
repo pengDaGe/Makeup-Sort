@@ -23,6 +23,9 @@ namespace MakeupSort.Runtime.Tests
         public static List<(string Name, IReadOnlyDictionary<string, object> Data)> Events { get; } =
             new List<(string, IReadOnlyDictionary<string, object>)>();
 
+        /// <summary>系统加载指示现在是否显示。测试里不调真正的系统接口。</summary>
+        public static bool Loading { get; private set; }
+
         /// <summary>批处理模式默认是横屏，按钮会落到屏幕外，这里固定成竖屏像素尺寸。默认是 iPhone 17。</summary>
         public static IEnumerator OpenHome(int width = 1206, int height = 2622, string language = "en")
         {
@@ -34,6 +37,7 @@ namespace MakeupSort.Runtime.Tests
             Cloud = new FakeCloud();
             Store = null;
             Events.Clear();
+            Loading = false;
             AppEnvironment.Language = language;
             yield return Relaunch(width, height);
         }
@@ -43,8 +47,11 @@ namespace MakeupSort.Runtime.Tests
         {
             AppEnvironment.SaveFolder = SaveFolder;
             AppEnvironment.Cloud = Cloud;
+            var safeArea = GetSafeArea(width, height);
+            AppEnvironment.SafeArea = () => safeArea;
             AppEnvironment.CreateStore = () => Store = new FakeCoinStore(Store);
             AppEnvironment.Analytics = (name, data) => Events.Add((name, data));
+            AppEnvironment.SetLoading = visible => Loading = visible;
 #if UNITY_EDITOR
             UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "iPhone");
 #endif
@@ -58,6 +65,17 @@ namespace MakeupSort.Runtime.Tests
             }
 
             yield return WaitForPage();
+        }
+
+        /// <summary>iPhone Duo 竖放时的安全区：外屏右侧让出 84 pt，内屏顶部让出 82 pt。其他尺寸按没有刘海的整屏算。</summary>
+        public static Rect GetSafeArea(int width, int height)
+        {
+            return width switch
+            {
+                1398 => new Rect(0f, 0f, width - 252f, height),
+                2007 => new Rect(0f, 0f, width, height - 246f),
+                _ => new Rect(0f, 0f, width, height)
+            };
         }
 
         /// <summary>直接记录通关，按真实难度发奖。解锁弹层默认当作已经看过，免得挡住其他测试。</summary>

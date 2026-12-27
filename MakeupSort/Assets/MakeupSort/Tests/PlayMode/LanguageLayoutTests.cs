@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace MakeupSort.Runtime.Tests
 {
     /// <summary>
-    /// M23：五种语言在最小屏（375 × 667 pt）上逐页检查，文字不断词、不超出按钮和面板、不与别的文字或图标相碰。
+    /// M23：五种语言在最小屏（375 × 667 pt）和 iPhone Duo 的外屏、内屏上逐页检查，文字不断词、不超出按钮和面板、不与别的文字、图标或按钮相碰。
     /// 设置环境变量 MAKEUPSORT_SHOTS 为一个目录时，顺便存下每一页的截图，供校对用。
     /// </summary>
     public sealed class LanguageLayoutTests
@@ -23,6 +23,8 @@ namespace MakeupSort.Runtime.Tests
         readonly List<string> problems = new List<string>();
         GameApp app;
         string language;
+        int width;
+        int height;
 
         [SetUp]
         public void SpeedUpClock()
@@ -36,10 +38,13 @@ namespace MakeupSort.Runtime.Tests
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator EveryPage_FitsOnTheSmallestScreen([Values("en", "zh-Hans", "de", "fr", "ja")] string code)
+        public IEnumerator EveryPage_FitsOnSmallAndDuoScreens([Values("en", "zh-Hans", "de", "fr", "ja")] string code,
+            [Values(750, 1398, 2007)] int screenWidth)
         {
+            width = screenWidth;
+            height = screenWidth == 750 ? 1334 : screenWidth == 1398 ? 2034 : 2853;
             language = code;
-            yield return BootScene.OpenHome(750, 1334, code);
+            yield return BootScene.OpenHome(width, height, code);
             app = BootScene.App;
             yield return CheckLevelsAndUnlocks();
             yield return CheckPopups();
@@ -128,7 +133,7 @@ namespace MakeupSort.Runtime.Tests
             yield return Check("vanity-save-failed", app.Vanity);
 
             // 刚装好时，第 5 关送的收纳盒还没拿到。
-            yield return BootScene.OpenHome(750, 1334, language);
+            yield return BootScene.OpenHome(width, height, language);
             app = BootScene.App;
             app.OpenVanity();
             app.Vanity.GetStyle("box_clear").onClick.Invoke();
@@ -151,7 +156,7 @@ namespace MakeupSort.Runtime.Tests
         IEnumerator CheckShop()
         {
             BootScene.Store.HasPrices = false;
-            yield return BootScene.Relaunch(750, 1334);
+            yield return BootScene.Relaunch(width, height);
             app = BootScene.App;
             app.OpenShop("test");
             yield return Check("shop-unavailable", app.ShopPage);
@@ -177,7 +182,7 @@ namespace MakeupSort.Runtime.Tests
                 yield return new WaitForEndOfFrame();
                 Directory.CreateDirectory(folder);
                 var shot = ScreenCapture.CaptureScreenshotAsTexture();
-                File.WriteAllBytes(Path.Combine(folder, $"{language}-{name}.png"), shot.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(folder, $"{language}-{width}-{name}.png"), shot.EncodeToPNG());
                 Object.Destroy(shot);
             }
 
@@ -186,6 +191,7 @@ namespace MakeupSort.Runtime.Tests
             var bounds = texts.ToDictionary(text => text, GetGlyphBounds);
             var icons = root.GetComponentsInChildren<Image>()
                 .Where(i => i.enabled && IconNames.Contains(i.name) && IsShown(i, root.transform)).ToArray();
+            var buttons = root.GetComponentsInChildren<PressButton>().Where(b => IsShown(b, root.transform)).ToArray();
             foreach (var text in texts)
             {
                 var area = bounds[text];
@@ -199,6 +205,11 @@ namespace MakeupSort.Runtime.Tests
                 foreach (var icon in icons.Where(icon => !text.transform.IsChildOf(icon.transform) && area.Overlaps(Shrink(GetScreenRect(icon.rectTransform), 1f))))
                 {
                     Report(name, text, $"碰到图标 {GetPath(icon)}");
+                }
+
+                foreach (var button in buttons.Where(button => !text.transform.IsChildOf(button.transform) && area.Overlaps(GetScreenRect((RectTransform)button.transform))))
+                {
+                    Report(name, text, $"碰到按钮 {GetPath(button)}");
                 }
 
                 var container = FindContainer(text.transform);
@@ -241,7 +252,7 @@ namespace MakeupSort.Runtime.Tests
         }
 
         void Report(string name, Text text, string problem) =>
-            problems.Add($"[{language}] {name}：“{text.text.Replace("\n", "⏎")}” {problem}");
+            problems.Add($"[{language} {width}] {name}：“{text.text.Replace("\n", "⏎")}” {problem}");
 
         static bool IsShown(Component item, Transform root)
         {

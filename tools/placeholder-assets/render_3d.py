@@ -227,6 +227,14 @@ def light_scene(k, floor_tone):
     tree.nodes["Background"].inputs[1].default_value = 0.8
 
 
+def use_metal():
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    preferences.compute_device_type = "METAL"
+    preferences.get_devices()
+    for device in preferences.devices:
+        device.use = True
+
+
 def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, floor_tone=0.3, ortho=None, angle=None, out=OUT):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -242,11 +250,7 @@ def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, flo
     else:
         camera.sensor_fit, camera.angle_y = "VERTICAL", angle
 
-    preferences = bpy.context.preferences.addons["cycles"].preferences
-    preferences.compute_device_type = "METAL"
-    preferences.get_devices()
-    for device in preferences.devices:
-        device.use = True
+    use_metal()
     r = scene.render
     r.engine, r.film_transparent = "CYCLES", True
     r.resolution_x, r.resolution_y = pixels[0] * zoom, pixels[1] * zoom

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MakeupSort.Core;
@@ -30,15 +31,25 @@ namespace MakeupSort.Editor
         const string FontFolder = "Assets/MakeupSort/Fonts";
         const string AudioFolder = "Assets/MakeupSort/Audio";
 
+        static readonly Color LaunchColor = new Color32(0xD3, 0xCD, 0xC5, 0xFF);
+
         // 与 tools/placeholder-assets/generate.py 的 SCALE 对应：画布 1 pt 等于贴图 3 像素。
         const float ArtPixelsPerPoint = 3f;
         const string BundleId = "com.makeupsort.beautypuzzle";
+        const string IconPath = "Assets/MakeupSort/AppIcon/app_icon.png";
+        const string LaunchScreenPath = "Assets/MakeupSort/Editor/LaunchScreen.storyboard";
+        const string EditorVersion = "6000.7.1f1";
+
+        // 同一个版本号每上传一次 App Store Connect，构建号都要加一。
+        const string Version = "1.0.0";
+        const string BuildNumber = "1";
 
         /// <summary>从头重建设置、关卡目录和启动场景。会覆盖 Boot 场景里的手工改动。</summary>
         public static void Apply()
         {
             EnsureFolders();
             ApplyPlayerSettings();
+            ApplyIconAndLaunchScreen();
             ApplyLowLatencyAudio();
             ImportArtAndAudio();
             CreateBootScene();
@@ -58,8 +69,9 @@ namespace MakeupSort.Editor
 
         static void BuildIos(string folder, iOSSdkVersion sdk)
         {
-            LevelLibrary.ValidateAll();
+            CheckRelease();
             ApplyPlayerSettings();
+            ApplyIconAndLaunchScreen();
 
             var output = Path.GetFullPath(folder);
             if (Directory.Exists(output))
@@ -93,6 +105,52 @@ namespace MakeupSort.Editor
             }
         }
 
+        /// <summary>技术文档第 12.1 节的出包前检查。有一项不对就抛异常，不出包。</summary>
+        static void CheckRelease()
+        {
+            LevelLibrary.ValidateAll();
+            if (Application.unityVersion != EditorVersion)
+            {
+                throw new BuildFailedException($"Unity 版本应为 {EditorVersion}，现在是 {Application.unityVersion}。");
+            }
+
+            if (AdPlacements.All.Any(Ads.IsEnabled))
+            {
+                throw new BuildFailedException("第一版不能打开广告。");
+            }
+
+            var texts = GameJson.Parse<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(StringsPath));
+            var missing = texts.SelectMany(entry => StringTable.ShippedLanguages
+                .Where(language => !entry.Value.TryGetValue(language, out var text) || string.IsNullOrWhiteSpace(text))
+                .Select(language => $"{entry.Key}（{language}）")).ToArray();
+            if (missing.Length > 0)
+            {
+                throw new BuildFailedException("文案缺译：" + string.Join("，", missing));
+            }
+        }
+
+        static void ApplyIconAndLaunchScreen()
+        {
+            AssetDatabase.ImportAsset(IconPath);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(IconPath);
+            importer.textureType = TextureImporterType.Default;
+            importer.mipmapEnabled = false;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { LoadRequired<Texture2D>(IconPath) }, IconKind.Any);
+
+            // 系统启动画面和引擎首帧都用主背景色，接到游戏自己的启动页时不闪。改颜色时两处一起改。
+            // Unity 自带的几种启动画面在没有图片时会显示成深色，所以用自己的文件。
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.backgroundColor = LaunchColor;
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.CustomStoryboard);
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            settings.FindProperty("iOSLaunchScreenCustomStoryboardPath").stringValue = LaunchScreenPath;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void EnsureFolders()
         {
             string[] folders =
@@ -123,7 +181,8 @@ namespace MakeupSort.Editor
         {
             PlayerSettings.companyName = "Makeup Sort";
             PlayerSettings.productName = "Makeup Sort: Beauty Puzzle";
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.iOS.buildNumber = BuildNumber;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
@@ -142,6 +201,9 @@ namespace MakeupSort.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.iOS, ApiCompatibilityLevel.NET_Standard);
             PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
+
+            // 应用不做跟踪，让内购组件不编入读取广告标识符的代码。
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.iOS, "IAP_DISABLE_IDFA");
 
             EditorUserBuildSettings.SwitchActiveBuildTarget(NamedBuildTarget.iOS, BuildTarget.iOS);
         }

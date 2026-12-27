@@ -479,9 +479,9 @@ namespace MakeupSort.Runtime.Tests
 
         /// <summary>iPhone SE 尺寸下，第 30 关的盒子落在道具栏上方。</summary>
         [UnityTest]
-        public IEnumerator SmallScreen_KeepsBoxesAboveTheToolBar()
+        public IEnumerator SmallScreen_KeepsBoxesAboveTheToolBar([Values(750, 1398, 2007)] int width)
         {
-            yield return BootScene.OpenLevel(30, 750, 1334);
+            yield return BootScene.OpenLevel(30, width, width switch { 750 => 1334, 1398 => 2034, _ => 2853 });
             page = Object.FindAnyObjectByType<LevelPage>();
             yield return null;
 

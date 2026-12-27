@@ -554,7 +554,7 @@ namespace MakeupSort.Runtime
             UiKit.Place(title.rectTransform, topLeft, new Vector2(70f, -8f), new Vector2(120f, 44f));
             introText = UiKit.AddText(transform, "Intro", ui.BodyFont, 13, UiColors.TextPrimary);
             introText.alignment = TextAnchor.MiddleLeft;
-            UiKit.Place(introText.rectTransform, topLeft, new Vector2(70f, -44f), new Vector2(240f, 18f));
+            UiKit.Place(introText.rectTransform, topLeft, new Vector2(70f, -52f), new Vector2(240f, 16f));
 
             var topRight = Vector2.one;
             var iconSize = new Vector2(44f, 44f);

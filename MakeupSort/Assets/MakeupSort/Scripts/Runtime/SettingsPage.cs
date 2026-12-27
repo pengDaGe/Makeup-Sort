@@ -45,9 +45,7 @@ namespace MakeupSort.Runtime
 
             var more = page.AddGroup("More", -76f - 4 * RowHeight - 20f, Debug.isDebugBuild ? 3 : 2);
             page.AddLink(more, "settings.howToPlay", app.OpenGuide);
-
-            // 里程碑 12 接网页，之前保持不可点。
-            page.AddLink(more, "settings.privacy", null);
+            page.AddLink(more, "settings.privacy", () => AppEnvironment.OpenUrl(AppLinks.GetPrivacyPolicy(ui.Strings.Language)));
             if (Debug.isDebugBuild)
             {
                 page.AddLink(more, "settings.debugCoins", () => app.Save.AddDebugCoins(1000));
@@ -144,7 +142,7 @@ namespace MakeupSort.Runtime
             }
         }
 
-        /// <summary>进入下一级的条目。onClick 为空表示还没接上，显示为不可点。</summary>
+        /// <summary>进入下一级的条目。</summary>
         void AddLink(RectTransform group, string textId, Action onClick)
         {
             var row = AddRow(group, textId);
@@ -153,11 +151,7 @@ namespace MakeupSort.Runtime
             arrow.pivot = new Vector2(0.5f, 0.5f);
             arrow.anchoredPosition = new Vector2(-RowPadding - 9f, 0f);
             arrow.localRotation = Quaternion.Euler(0f, 0f, 180f);
-            row.interactable = onClick != null;
-            if (onClick != null)
-            {
-                UiKit.Connect(row, ui, () => onClick());
-            }
+            UiKit.Connect(row, ui, () => onClick());
         }
     }
 }

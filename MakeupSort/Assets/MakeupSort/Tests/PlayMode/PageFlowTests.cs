@@ -231,6 +231,52 @@ namespace MakeupSort.Runtime.Tests
         }
 
         [UnityTest]
+        public IEnumerator PrivacyPolicy_OpensInThePlayersLanguage([Values("en", "ja")] string language)
+        {
+            yield return BootScene.OpenHome(language: language);
+            app = BootScene.App;
+            var original = AppEnvironment.OpenUrl;
+            var opened = new List<string>();
+            AppEnvironment.OpenUrl = opened.Add;
+            yield return Tap(app.Home.SettingsButton);
+            yield return Tap(app.SettingsPage.Rows[5]);
+            AppEnvironment.OpenUrl = original;
+            Assert.That(opened, Is.EqualTo(new[] { AppLinks.GetPrivacyPolicy(language) }));
+            Assert.That(opened[0], Does.StartWith("https://").And.EndWith(language));
+            Assert.That(app.Current, Is.SameAs(app.SettingsPage));
+        }
+
+        /// <summary>M2、M3、M14：从新存档开始，只点屏幕上的按钮和盒子，按顺序打完 30 关，一次购买都没有。</summary>
+        [UnityTest]
+        [Timeout(900000)]
+        public IEnumerator NewPlayer_FinishesAllLevelsInARowWithoutPaying()
+        {
+            Time.captureDeltaTime = 1f / 20f;
+            yield return Tap(app.Home.ContinueButton);
+            for (var id = 1; id <= LevelCurve.LevelCount; id++)
+            {
+                Assert.That(app.Level.Level.LevelId, Is.EqualTo(id));
+                if (app.Level.Unlock.IsVisible)
+                {
+                    yield return new WaitForSeconds(0.6f);
+                    yield return Tap(app.Level.Unlock.ContinueButton);
+                    yield return new WaitForSeconds(0.4f);
+                }
+
+                yield return Win();
+                yield return Tap(app.Level.Result.Button);
+            }
+
+            Assert.That(app.Current, Is.SameAs(app.Home));
+            Assert.That(LevelsWith("Cleared").Length, Is.EqualTo(LevelCurve.LevelCount));
+            Assert.That(app.Save.Balance, Is.EqualTo(1550));
+            Assert.That(BootScene.Store.Requested, Is.Null);
+            Assert.That(BootScene.Events.Count(e => e.Name == AnalyticsEvents.ItemUnlocked), Is.EqualTo(Milestones.LevelIds.Count));
+            yield return BootScene.Relaunch();
+            Assert.That(BootScene.App.Save.Balance, Is.EqualTo(1550));
+        }
+
+        [UnityTest]
         public IEnumerator Settings_KeepTheLockedOrderAndApplyAtOnce()
         {
             yield return Tap(app.Home.SettingsButton);
@@ -335,9 +381,9 @@ namespace MakeupSort.Runtime.Tests
 
         /// <summary>从 iPhone SE 到 Pro Max，所有按钮的点击范围不小于 44 pt，且不出屏幕。</summary>
         [UnityTest]
-        public IEnumerator Buttons_AreLargeEnoughAndInsideTheScreen([Values(750, 1206, 1320)] int width)
+        public IEnumerator Buttons_AreLargeEnoughAndInsideTheScreen([Values(750, 1206, 1320, 1398, 2007)] int width)
         {
-            var height = width switch { 750 => 1334, 1206 => 2622, _ => 2868 };
+            var height = width switch { 750 => 1334, 1206 => 2622, 1398 => 2034, 2007 => 2853, _ => 2868 };
             yield return BootScene.OpenHome(width, height);
             app = BootScene.App;
             Assert.That(new Vector2Int(Screen.width, Screen.height), Is.EqualTo(new Vector2Int(width, height)));

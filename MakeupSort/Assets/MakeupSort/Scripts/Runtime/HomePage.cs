@@ -11,6 +11,7 @@ namespace MakeupSort.Runtime
     {
         const float ContentWidth = 358f;
         const float ContentHeight = 562f;
+        const float MinContentTop = 50f;
         const int Columns = 5;
         const float CellHeight = 50f;
         const float CellGap = 8f;
@@ -20,6 +21,7 @@ namespace MakeupSort.Runtime
         UiContext ui;
         GameApp app;
         Text progress;
+        RectTransform content;
 
         public PressButton ContinueButton { get; private set; }
 
@@ -42,9 +44,7 @@ namespace MakeupSort.Runtime
             page.ui = ui;
             page.app = app;
 
-            // 内容整体居中，高度按最矮的 iPhone 能放下来定。
-            var content = UiKit.AddRect(page.transform, "Content");
-            UiKit.Place(content, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ContentWidth, ContentHeight));
+            var content = page.content = UiKit.AddRect(page.transform, "Content");
             var top = new Vector2(0.5f, 1f);
 
             var title = UiKit.AddText(content, "Title", ui.Skin.displayFont, 32, UiColors.TextPrimary);
@@ -70,6 +70,22 @@ namespace MakeupSort.Runtime
             return page;
         }
 
+        void OnRectTransformDimensionsChange()
+        {
+            if (content != null)
+            {
+                PlaceContent();
+            }
+        }
+
+        /// <summary>内容整体居中。iPhone Duo 内屏高度不够时往下让，标题不碰顶栏按钮。</summary>
+        void PlaceContent()
+        {
+            var top = (((RectTransform)transform).rect.height - ContentHeight) / 2f;
+            var shift = Mathf.Max(0f, MinContentTop - top);
+            UiKit.Place(content, new Vector2(0.5f, 0.5f), new Vector2(0f, -shift), new Vector2(ContentWidth, ContentHeight));
+        }
+
         void BuildList(Transform content, LevelCatalog catalog)
         {
             const int rows = LevelCurve.LevelCount / Columns;
@@ -91,6 +107,7 @@ namespace MakeupSort.Runtime
 
         protected override void OnOpen()
         {
+            PlaceContent();
             Coins.Show(app.Save.Balance);
             ShowProgress();
         }

@@ -65,6 +65,7 @@ namespace MakeupSort.Runtime
             Analytics = new Analytics(AppEnvironment.Analytics ?? (Debug.isDebugBuild ? Analytics.WriteToLog : null));
             Save = AppEnvironment.OpenSave(catalog.LoadEconomy(), cloud, Analytics.TrackIncome);
             Shop = new CoinShop(Save, AppEnvironment.CreateStore?.Invoke() ?? new UnityCoinStore(), Analytics);
+            Shop.Changed += SyncPurchaseLoading;
             Shop.Finished += ShowPurchaseNotice;
             Feedback = GameFeedback.Create(transform, skin, Settings);
             var strings = catalog.LoadStrings(AppEnvironment.PreferredLanguage);
@@ -104,7 +105,14 @@ namespace MakeupSort.Runtime
             Shop.Connect();
         }
 
-        void OnDestroy() => Shop.Dispose();
+        void OnDestroy()
+        {
+            SystemLoading.Set(false);
+            Shop.Dispose();
+        }
+
+        /// <summary>点下购买到出结果之间显示系统加载。结果可能在离开商店之后才到，所以不归商店页管。</summary>
+        void SyncPurchaseLoading() => SystemLoading.Set(Shop.IsBusy);
 
         void Update()
         {

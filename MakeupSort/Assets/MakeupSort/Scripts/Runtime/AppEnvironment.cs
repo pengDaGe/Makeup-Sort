@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MakeupSort.Runtime
 {
-    /// <summary>应用以外的依赖：存档目录、备份来源、商店、分析和系统语言。测试在载入场景之前替换。</summary>
+    /// <summary>应用以外的依赖：存档目录、备份来源、商店、分析、安全区和系统语言。测试在载入场景之前替换。</summary>
     static class AppEnvironment
     {
         const string SaveFileName = "save.json";
@@ -22,6 +22,15 @@ namespace MakeupSort.Runtime
 
         /// <summary>为空时在调试包里写日志，正式包不记。</summary>
         public static AnalyticsSink Analytics { get; set; }
+
+        /// <summary>用系统浏览器打开网页。</summary>
+        public static Action<string> OpenUrl { get; set; } = Application.OpenURL;
+
+        /// <summary>为空时用系统自带的加载指示。测试在载入场景之前替换。</summary>
+        public static Action<bool> SetLoading { get; set; }
+
+        /// <summary>屏幕安全区，像素。</summary>
+        public static Func<Rect> SafeArea { get; set; } = () => Screen.safeArea;
 
         /// <summary>为空时用系统语言。</summary>
         public static string Language { get; set; }
