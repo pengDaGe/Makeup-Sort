@@ -45,6 +45,8 @@ namespace MakeupSort.Runtime
 
         public GuidePage Guide { get; private set; }
 
+        public VanityPage Vanity { get; private set; }
+
         void Awake()
         {
             cloud = AppEnvironment.Cloud ?? CreateCloud();
@@ -62,6 +64,7 @@ namespace MakeupSort.Runtime
             Level = LevelPage.Create(transform, ui, this, catalog);
             SettingsPage = SettingsPage.Create(transform, ui, this);
             Guide = GuidePage.Create(transform, ui, this);
+            Vanity = VanityPage.Create(transform, ui, this);
             Push(Launch);
         }
 
@@ -119,6 +122,8 @@ namespace MakeupSort.Runtime
         }
 
         internal void OpenSettings() => Push(SettingsPage);
+
+        internal void OpenVanity() => Push(Vanity);
 
         internal void OpenGuide() => Push(Guide);
 

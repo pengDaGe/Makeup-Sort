@@ -98,11 +98,12 @@ namespace MakeupSort.LevelTools
         static LevelData CreateLevel(LevelSpec spec, LevelTableEntry entry, ShadeTable shades, BoardState board,
             IReadOnlyList<Move> witness, int seed)
         {
+            var theme = LevelThemes.Get(spec.LevelId);
             return new LevelData
             {
                 SchemaVersion = LevelData.CurrentSchemaVersion,
                 LevelId = spec.LevelId,
-                Theme = LevelData.LipstickTheme,
+                Theme = theme,
                 Capacity = board.Capacity,
                 ShadeCount = spec.ShadeCount,
                 EmptyBoxCount = spec.EmptyBoxCount,
@@ -112,7 +113,7 @@ namespace MakeupSort.LevelTools
                 {
                     ShadeId = s.ShadeId,
                     PatternId = s.PatternId,
-                    MaterialSfx = s.MaterialSfx
+                    MaterialSfx = LevelThemes.GetMaterialSfx(theme)
                 }).ToArray(),
                 Difficulty = entry.Difficulty,
                 TargetBand = entry.TargetBand,

@@ -38,6 +38,8 @@ namespace MakeupSort.Core.Tests
             Assert.That(level.Boxes.Length, Is.EqualTo(expected.Shades + expected.Empty));
             Assert.That(level.Capacity, Is.EqualTo(4));
             Assert.That(level.HiddenMask.Length, Is.EqualTo(HiddenCounts[levelId - 1]));
+            Assert.That(level.Theme, Is.EqualTo(new[] { 11, 13, 16, 19, 25, 28 }.Contains(levelId) ? "eyeshadow"
+                : new[] { 21, 23, 26, 30 }.Contains(levelId) ? "foundation" : "lipstick"));
         }
 
         static readonly int[] HiddenCounts =
@@ -95,6 +97,8 @@ namespace MakeupSort.Core.Tests
             AssertRejected(level => level.Witness[0].K++);
             AssertRejected(level => level.Witness = level.Witness.Take(level.Witness.Length - 1).ToArray());
             AssertRejected(level => level.HiddenMask = new[] { 1 });
+            AssertRejected(level => level.Theme = "eyeshadow");
+            AssertRejected(level => level.ShadeTable[0].MaterialSfx = "eyeshadow_magnetic");
             AssertRejected(level => level.EmptyBoxCount = 2);
             AssertRejected(level => level.Boxes[0] = Box(1, 1, 1, 1, 1));
             AssertRejected(level => level.Boxes = new[] { Box(1, 1, 1, 1), Box(2, 2, 2, 2), Box() });

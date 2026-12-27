@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "levelId": 21,
-  "theme": "lipstick",
+  "theme": "foundation",
   "capacity": 4,
   "shadeCount": 6,
   "emptyBoxCount": 1,
@@ -16,12 +16,12 @@
   ],
   "hiddenMask": [],
   "shadeTable": [
-    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
-    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},
-    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"lipstick_acrylic"},
-    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"lipstick_acrylic"},
-    {"shadeId":5,"patternId":"pattern_diamond","materialSfx":"lipstick_acrylic"},
-    {"shadeId":6,"patternId":"pattern_square","materialSfx":"lipstick_acrylic"}
+    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"foundation_glass"},
+    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"foundation_glass"},
+    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"foundation_glass"},
+    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"foundation_glass"},
+    {"shadeId":5,"patternId":"pattern_diamond","materialSfx":"foundation_glass"},
+    {"shadeId":6,"patternId":"pattern_square","materialSfx":"foundation_glass"}
   ],
   "difficulty": "Normal",
   "targetBand": {"minMoves":12,"maxMoves":15,"minScore":15.0,"maxScore":17.0},

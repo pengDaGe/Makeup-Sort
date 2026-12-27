@@ -540,7 +540,7 @@ How to Play 是说明页，不替代前 3 关的实操教学。第一版只从�
 
 ### 9.10 解锁弹层
 
-第 3、5、10、20 关首次通关并看完结算后出现。
+第 3、5、10、20 关首次通关并看完结算后，进入下一关时出现，盖在新盘面上。结算时回了首页的，下次进入那一关再出现。每件物品只出现一次。
 
 - 物品放在中央，香槟金柔光，从 0.8 倍弹到 1.0 倍，同时播放它自己的声音和一次轻震动。
 - 标题为物品名，下面一行说明得到什么。建议文案，**试玩后可调整**：
@@ -549,8 +549,8 @@ How to Play 是说明页，不替代前 3 关的实操教学。第一版只从�
 | --- | --- | --- |
 | 3 | Collector's Red Lipstick | Your red lipsticks now come in a polished metal case. |
 | 5 | Crystal Brush Holder | A new piece for your vanity, plus a clear box style. |
-| 10 | Magnetic Eyeshadow Palette | Coming up in your next level. |
-| 20 | Frosted Foundation Bottle | Coming up in your next level. |
+| 10 | Magnetic Eyeshadow Palette | Sort it in this level. |
+| 20 | Frosted Foundation Bottle | Sort it in this level. |
 
 - 主按钮 “Continue” 进入下一关，次按钮 “View Vanity” 打开梳妆台。
 - 点物品可以再听一次声音。
@@ -576,6 +576,8 @@ How to Play 是说明页，不替代前 3 关的实操教学。第一版只从�
 - 默认收纳盒也在列表里，随时可以换回。
 - 购买前先预览，再点价格确认。购买后立即使用。
 - 金币不足时打开商店，返回后仍停在同一款外观。
+- 台面和托盘换上后，按钮显示 “Remove”，点一下取下，恢复默认台面或不用托盘。
+- 梳妆台右侧摆一只收纳盒，用来预览收纳盒外观。
 - 收纳盒外观不能遮住格子线、色号和图案。台面和托盘只出现在梳妆台页，不改关卡背景。
 - 第一版不支持拖动摆放。
 

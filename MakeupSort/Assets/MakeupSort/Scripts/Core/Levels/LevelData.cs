@@ -9,12 +9,12 @@ namespace MakeupSort.Core
     public sealed class LevelData
     {
         public const int CurrentSchemaVersion = 1;
-        public const string LipstickTheme = "lipstick";
 
         public int SchemaVersion { get; set; }
 
         public int LevelId { get; set; }
 
+        /// <summary>本关物品，取值见 LevelThemes。只影响切图和声音。</summary>
         public string Theme { get; set; }
 
         public int Capacity { get; set; }

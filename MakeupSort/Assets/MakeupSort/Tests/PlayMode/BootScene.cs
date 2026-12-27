@@ -50,13 +50,17 @@ namespace MakeupSort.Runtime.Tests
             yield return WaitForPage();
         }
 
-        /// <summary>直接记录通关，按真实难度发奖。</summary>
-        public static void ClearThrough(int levelId)
+        /// <summary>直接记录通关，按真实难度发奖。解锁弹层默认当作已经看过，免得挡住其他测试。</summary>
+        public static void ClearThrough(int levelId, bool unlocksSeen = true)
         {
             var catalog = Resources.FindObjectsOfTypeAll<LevelCatalog>().Single();
             for (var id = 1; id <= levelId; id++)
             {
                 App.Save.RecordWin(id, catalog.LoadLevel(id).Difficulty);
+                if (unlocksSeen && Milestones.LevelIds.Contains(id))
+                {
+                    App.Save.MarkUnlockSeen(id);
+                }
             }
         }
 

@@ -29,6 +29,8 @@ namespace MakeupSort.Runtime
         readonly List<ItemView> pool = new List<ItemView>();
         GameSkin skin;
         IReadOnlyDictionary<int, string> patterns;
+        GameSkin.ItemTheme theme;
+        bool collector;
         SparkleBurst sparkles;
         readonly List<ItemView> ghosts = new List<ItemView>();
         readonly List<ItemView> dimmed = new List<ItemView>();
@@ -178,6 +180,23 @@ namespace MakeupSort.Runtime
         /// <summary>底部留给道具栏时，盘面上移，免得和按钮叠在一起。</summary>
         internal void SetLift(float points) => lift = points;
 
+        /// <summary>设置本关物品和收纳盒外观，下一次 Show 时生效。只换切图。</summary>
+        /// <param name="collectorLipstick">正红口红是否已换成典藏外壳。</param>
+        internal void SetLook(GameSkin.ItemTheme itemTheme, bool collectorLipstick, GameSkin.CosmeticArt boxStyle)
+        {
+            theme = itemTheme;
+            collector = collectorLipstick;
+            foreach (var item in pool.Concat(ghosts))
+            {
+                item.SetMask(theme.mask);
+            }
+
+            foreach (var box in boxes)
+            {
+                box.SetStyle(boxStyle);
+            }
+        }
+
         /// <summary>停掉所有动画，直接摆成给定盘面。未揭晓的口红显示问号。</summary>
         internal void Show(BoardState board, bool strongPattern)
         {
@@ -195,7 +214,7 @@ namespace MakeupSort.Runtime
                     var item = pool[used++];
                     var revealed = board.IsRevealed(i, slot);
                     var pattern = revealed ? patterns[content[slot]] : "hidden";
-                    var sprite = revealed ? skin.GetLipstick(pattern, strongPattern) : skin.lipstickHidden;
+                    var sprite = revealed ? skin.GetItem(theme, pattern, strongPattern, collector) : skin.lipstickHidden;
                     item.Show(pattern, sprite, boxes[i].GetSlotPosition(slot), itemScale);
                     boxes[i].Push(item);
                 }
@@ -303,7 +322,7 @@ namespace MakeupSort.Runtime
 
                     revealedAny = true;
                     var pattern = patterns[content[slot]];
-                    items[slot].Reveal(pattern, skin.GetLipstick(pattern, strong));
+                    items[slot].Reveal(pattern, skin.GetItem(theme, pattern, strong, collector));
                 }
             }
 

@@ -230,5 +230,101 @@
   "guide.done": {
     "en": "Got it",
     "zh-Hans": "知道了"
+  },
+  "vanity.title": {
+    "en": "My Vanity",
+    "zh-Hans": "我的梳妆台"
+  },
+  "vanity.locked": {
+    "en": "Level {0}",
+    "zh-Hans": "第 {0} 关"
+  },
+  "vanity.styles": {
+    "en": "Styles",
+    "zh-Hans": "外观"
+  },
+  "vanity.use": {
+    "en": "Use",
+    "zh-Hans": "使用"
+  },
+  "vanity.inUse": {
+    "en": "In Use",
+    "zh-Hans": "使用中"
+  },
+  "vanity.owned": {
+    "en": "Owned",
+    "zh-Hans": "已拥有"
+  },
+  "vanity.remove": {
+    "en": "Remove",
+    "zh-Hans": "取下"
+  },
+  "vanity.clearLevel": {
+    "en": "Clear Level {0}",
+    "zh-Hans": "通关第 {0} 关获得"
+  },
+  "style.box_classic": {
+    "en": "Classic Box",
+    "zh-Hans": "经典收纳盒"
+  },
+  "style.box_clear": {
+    "en": "Crystal Clear Box",
+    "zh-Hans": "高透收纳盒"
+  },
+  "style.box_champagne": {
+    "en": "Champagne Trim Box",
+    "zh-Hans": "香槟金边收纳盒"
+  },
+  "style.box_rose_gold": {
+    "en": "Rose Gold Trim Box",
+    "zh-Hans": "玫瑰金边收纳盒"
+  },
+  "style.table_marble": {
+    "en": "Marble Tabletop",
+    "zh-Hans": "大理石台面"
+  },
+  "style.tray_velvet": {
+    "en": "Velvet Tray",
+    "zh-Hans": "丝绒首饰托盘"
+  },
+  "unlock.continue": {
+    "en": "Continue",
+    "zh-Hans": "继续"
+  },
+  "unlock.vanity": {
+    "en": "View Vanity",
+    "zh-Hans": "去梳妆台看看"
+  },
+  "unlock.3.title": {
+    "en": "Collector's Red Lipstick",
+    "zh-Hans": "正红口红典藏款"
+  },
+  "unlock.3.body": {
+    "en": "Your red lipsticks now come in a polished metal case.",
+    "zh-Hans": "关卡里的正红口红换上了抛光金属外壳。"
+  },
+  "unlock.5.title": {
+    "en": "Crystal Brush Holder",
+    "zh-Hans": "高透亚克力刷具筒"
+  },
+  "unlock.5.body": {
+    "en": "A new piece for your vanity, plus a clear box style.",
+    "zh-Hans": "梳妆台多了一件摆件，还送你一款高透收纳盒。"
+  },
+  "unlock.10.title": {
+    "en": "Magnetic Eyeshadow Palette",
+    "zh-Hans": "磁吸多色眼影盘"
+  },
+  "unlock.10.body": {
+    "en": "Sort it in this level.",
+    "zh-Hans": "这一关就来整理它。"
+  },
+  "unlock.20.title": {
+    "en": "Frosted Foundation Bottle",
+    "zh-Hans": "磨砂粉底液瓶"
+  },
+  "unlock.20.body": {
+    "en": "Sort it in this level.",
+    "zh-Hans": "这一关就来整理它。"
   }
 }

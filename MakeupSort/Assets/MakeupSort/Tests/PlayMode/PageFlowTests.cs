@@ -261,14 +261,14 @@ namespace MakeupSort.Runtime.Tests
         {
             yield return Tap(app.Home.ContinueButton);
             var item = app.Level.Boxes.First(b => b.Items.Count > 0).Items[0];
-            var strong = item.transform.Find("Lipstick").GetComponent<Image>().sprite.name;
+            var strong = item.transform.Find("Art").GetComponent<Image>().sprite.name;
             var pattern = item.PatternId;
             yield return Tap(app.Level.SettingsButton);
             yield return Tap(app.SettingsPage.Rows[3]);
             yield return Tap(app.SettingsPage.BackButton);
 
             item = app.Level.Boxes.First(b => b.Items.Count > 0).Items[0];
-            Assert.That(item.transform.Find("Lipstick").GetComponent<Image>().sprite.name, Is.EqualTo(strong + "_soft"));
+            Assert.That(item.transform.Find("Art").GetComponent<Image>().sprite.name, Is.EqualTo(strong + "_soft"));
             Assert.That(item.PatternId, Is.EqualTo(pattern));
         }
 

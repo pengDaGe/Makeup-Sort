@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""生成第一版素材：口红、亚克力盒、特效贴图和音效。
+"""生成第一版素材：三种物品、亚克力盒、梳妆台、特效贴图和音效。
 
-口红和盒子的立体图来自 renders/，由 render_3d.py 用 Blender 渲染，背景由 render_background.py 渲染；本脚本叠加图案和投影并缩到切图尺寸。
-音效从 recordings/ 的原始录音裁剪而来，换录音后要核对 CUTS 里的取用范围。
+物品和盒子的立体图来自 renders/，由 render_3d.py 用 Blender 渲染，梳妆台由 render_vanity.py、背景由 render_background.py 渲染；
+本脚本叠加图案和投影并缩到切图尺寸。
+口红的音效从 recordings/ 的原始录音裁剪而来，换录音后要核对 CUTS 里的取用范围。眼影盘、粉底液和刷具筒的声音暂由本脚本合成。
 依赖 numpy 和 Pillow。改图案、投影或音效后重跑本脚本即可，改色值或造型要先重跑 render_3d.py：
     python3 tools/placeholder-assets/generate.py
 正式美术和音频入库后，用同名文件覆盖 Art/ 和 Audio/ 下的产物。
@@ -144,24 +145,29 @@ def offset(alpha, dx, dy):
     return np.pad(alpha, ((dy, 0), (dx, 0)))[:alpha.shape[0], :alpha.shape[1]]
 
 
-def draw_lipstick(shade):
+# 三种物品的图案中心和大小。口红印在管身，眼影盘印在粉面，粉底液印在瓶盖。
+MARKS = {"lipstick": (20.6, 19.4, 18), "eyeshadow": (30.2, 19.6, 18), "foundation": (15.2, 19.4, 18)}
+
+
+def draw_item(item, shade, render=None, name=None):
     """色盲辅助开启时，图案带深色描边，灰度和浅色号上都能看清；关闭时去掉描边，图案变淡。"""
-    rgb, alpha = load_render(f"lipstick_{shade['shadeId']}", LIP_W, LIP_H)
-    name = f"lipstick_{shade['patternId'][len('pattern_'):]}"
+    rgb, alpha = load_render(render or f"{item}_{shade['shadeId']}", LIP_W, LIP_H)
+    name = name or f"{item}_{shade['patternId'][len('pattern_'):]}"
     for suffix, outline, body in (("", 0.5, 1.0), ("_soft", 0.0, 0.78)):
         c = Canvas(LIP_W, LIP_H)
         c.paint(INK, 0.42 * soften(offset(alpha, 1.2, 2.4), 1.3))
         c.paint(rgb, alpha)
-        mark = pattern_distance(c, shade["patternId"], 20.6, 19.4, 18)
+        mark = pattern_distance(c, shade["patternId"], *MARKS[item])
         c.paint(INK, outline * fill(mark - 1.1, 0.9) * alpha)
         c.paint((1.0, 0.99, 0.97), body * fill(mark))
         c.save(name + suffix)
 
 
-def draw_lipstick_mask():
+def draw_item_mask(item):
+    """闪光遮罩：物品外形的纯白图。"""
     c = Canvas(LIP_W, LIP_H)
-    c.paint(WHITE, load_render("lipstick_1", LIP_W, LIP_H)[1])
-    c.save("lipstick_mask")
+    c.paint(WHITE, load_render(f"{item}_1", LIP_W, LIP_H)[1])
+    c.save(f"{item}_mask")
 
 
 def draw_hidden_lipstick():
@@ -203,28 +209,58 @@ def box_canvas():
     return c, d, facing
 
 
-def draw_box():
-    """盒框画在口红前面，格子内壁、底色和投影画在口红后面。"""
-    rgb, alpha = load_render("box", BOX_W + 2 * MARGIN, BOX_H + 2 * MARGIN)
-    c, d, facing = box_canvas()
-    slots = np.minimum.reduce([round_rect(c, MARGIN + 4, y + 1, MARGIN + BOX_W - 4, y + SLOT - 1, 7)
-                               for y in (MARGIN + PADDING + i * SLOT for i in range(4))])
-    frame = 1 - fill(slots)
+# 金边两款的亮部和暗部。
+CHAMPAGNE = ((0xF8, 0xE6, 0xBE), (0xA8, 0x7C, 0x40))
+ROSE_GOLD = ((0xF6, 0xCF, 0xC6), (0xA0, 0x58, 0x5C))
 
+
+def draw_box():
+    """盒框画在物品前面，格子内壁、底色和投影画在物品后面。金边款只换盒框，高透款两张都换。"""
+    draw_box_back("box_back", 0.34, 1.0)
+    draw_box_back("box_back_clear", 0.12, 0.6)
+    draw_box_front("box_front")
+    draw_box_front("box_front_clear", clear=True)
+    draw_box_front("box_front_champagne", trim=CHAMPAGNE)
+    draw_box_front("box_front_rose_gold", trim=ROSE_GOLD)
+
+
+def box_slots(c):
+    return np.minimum.reduce([round_rect(c, MARGIN + 4, y + 1, MARGIN + BOX_W - 4, y + SLOT - 1, 7)
+                              for y in (MARGIN + PADDING + i * SLOT for i in range(4))])
+
+
+def draw_box_back(name, tint, wall):
+    rgb, alpha = load_render("box", BOX_W + 2 * MARGIN, BOX_H + 2 * MARGIN)
+    c, d, _ = box_canvas()
     shape = fill(d)
     c.paint(INK, 0.36 * soften(offset(shape, 2, 4), 2.2) * (1 - shape))
-    c.paint(WHITE, 0.34 * shape)
-    c.paint(rgb, alpha * (1 - frame))
-    c.save("box_back")
+    c.paint(WHITE, tint * shape)
+    c.paint(rgb, wall * alpha * fill(box_slots(c)))
+    c.save(name)
 
-    # 盒框略微提白，10 盒同屏时线条不抢口红。
+
+def draw_box_front(name, clear=False, trim=None):
+    """盒框略微提白，10 盒同屏时线条不抢物品。"""
+    rgb, alpha = load_render("box", BOX_W + 2 * MARGIN, BOX_H + 2 * MARGIN)
     c, d, facing = box_canvas()
-    c.paint(rgb * 0.72 + 0.28, alpha * frame)
+    slots = box_slots(c)
+    c.paint(rgb * 0.72 + 0.28, (0.5 if clear else 1.0) * alpha * (1 - fill(slots)))
+    if clear:
+        # 盒身更透，靠亮边撑住外形和格子线。
+        c.paint(WHITE, 0.8 * fill(np.abs(slots - 0.4) - 0.4) * fill(d + 1))
+    if trim:
+        light, dark = (np.array(tone) / 255 for tone in trim)
+        c.paint(dark + (light - dark) * np.clip(0.5 + 0.5 * facing, 0, 1)[..., None], fill(np.abs(d + 1.5) - 1.5))
+        c.paint(light, 0.8 * fill(np.abs(d + 1.2) - 0.3) * np.clip(facing, 0, 1))
+        c.paint(dark, 0.45 * fill(np.abs(slots - 0.3) - 0.3) * fill(d + 3))
     rim = fill(np.abs(d + 0.9) - 0.7)
-    c.paint(WHITE, 0.75 * rim * np.clip(facing, 0, 1))
-    c.paint(INK, 0.22 * rim * np.clip(-facing, 0, 1))
-    c.save("box_front")
+    if not trim:
+        c.paint(WHITE, (1.0 if clear else 0.75) * rim * np.clip(facing, 0, 1))
+        c.paint(INK, 0.22 * rim * np.clip(-facing, 0, 1))
+    c.save(name)
 
+
+def draw_box_overlays():
     c, d, _ = box_canvas()
     c.paint(WHITE, fill(np.abs(d) - 1.0))
     c.save("box_ring")
@@ -245,6 +281,11 @@ def draw_effects():
     edge = np.clip(np.minimum(c.x, 60 - c.x) / 6, 0, 1)
     c.paint(WHITE, 0.8 * np.exp(-t ** 2) * edge)
     c.save("sweep")
+
+    # 解锁弹层里物品背后的柔光。
+    c = Canvas(128, 128)
+    c.paint(WHITE, np.clip(1 - np.hypot(c.x - 64, c.y - 64) / 64, 0, 1) ** 1.8)
+    c.save("halo")
 
     c = Canvas(16, 16)
     x, y = np.abs(c.x - 8) / 8, np.abs(c.y - 8) / 8
@@ -321,6 +362,11 @@ def draw_icons():
     save("hint", lambda c: np.minimum(
         np.abs(np.hypot(c.x - 12, c.y - 10.4) - 6.4) - 1.05,
         round_rect(c, 10.6, 16.2, 13.4, 21.4, 1.2)))
+    # 梳妆台：圆镜立在带抽屉的台子上。
+    save("vanity", lambda c: np.minimum.reduce([
+        np.abs(np.hypot(c.x - 12, c.y - 7.6) - 5.0) - 0.95,
+        segment(c, 3.4, 14.6, 20.6, 14.6, 1.05), segment(c, 5.2, 14.6, 5.2, 21.2, 1.0), segment(c, 18.8, 14.6, 18.8, 21.2, 1.0),
+        segment(c, 10.4, 17.8, 13.6, 17.8, 0.85)]))
     draw_coin()
 
 
@@ -334,6 +380,82 @@ def draw_coin():
     c.paint((0.98, 0.91, 0.76), fill(np.abs(radius - 8) - 0.45) * 0.9)
     c.paint(edge, fill(pattern_distance(c, "pattern_heart", 12, 12.2, 4.6)))
     c.save("icon_coin")
+
+
+# ---------- 梳妆台。由 render_vanity.py 渲染 ----------
+
+SCENE_W, SCENE_H = 358, 240
+VANITY_ITEMS = ("lipstick", "brush_holder", "eyeshadow", "foundation")
+
+
+def save_image(name, rgb, alpha):
+    data = np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)])
+    Image.fromarray((data * 255 + 0.5).astype(np.uint8)).save(ART / f"{name}.png", optimize=True)
+
+
+def clean_shadow(rgb, alpha, solid):
+    """投影层在画布边缘留有一点底灰，减掉并向四周淡出，拼到台面上看不出方框。solid 是物品本身的不透明度。"""
+    h, w = alpha.shape
+    ys, xs = np.mgrid[0:h, 0:w]
+    edge = np.minimum.reduce([xs / w, 1 - xs / w, ys / h, 1 - ys / h])
+    shadow = np.clip(alpha - 0.16, 0, 1) / 0.84 * np.clip(edge / 0.16, 0, 1)
+    out = solid * alpha + (1 - solid) * shadow
+    weight = solid[..., None]
+    return rgb * weight + np.array(INK) * (1 - weight), out
+
+
+def read_render(name):
+    data = np.asarray(Image.open(RENDERS / f"{name}.png").convert("RGBA")) / 255
+    return data[..., :3], data[..., 3]
+
+
+def draw_vanity():
+    """物品按 2 倍精度导出，解锁弹层里放大也清楚。shape 是未解锁时的剪影，颜色在客户端里给。"""
+    for name in VANITY_ITEMS:
+        rgb, alpha = read_render(f"vanity_{name}")
+        solid = np.clip(read_render(f"vanity_{name}_shape")[1] * 4, 0, 1)
+        save_image(f"vanity_{name}", *clean_shadow(rgb, alpha, solid))
+        save_image(f"vanity_{name}_shape", np.ones_like(rgb), solid)
+
+    c = Canvas(SCENE_W, SCENE_H)
+    corners = fill(round_rect(c, 0, 0, SCENE_W, SCENE_H, 20))
+    for name in ("table_classic", "table_marble"):
+        save_image(name, read_render(name)[0], corners)
+    rgb, alpha = read_render("tray_velvet")
+    save_image("tray_velvet", *clean_shadow(rgb, alpha, np.clip((alpha - 0.9) * 20, 0, 1)))
+
+
+THUMB = 84
+
+
+def draw_style_thumbs():
+    """外观列表里的缩略图。盒子放 4 件物品，看得出边框和格子线。"""
+    def fit(image, width):
+        return image.convert("RGBa").resize((width, round(image.height * width / image.width)), Image.LANCZOS).convert("RGBA")
+
+    size = THUMB * SCALE
+    for style, back, front in (("classic", "", ""), ("clear", "_clear", "_clear"), ("champagne", "", "_champagne"),
+                               ("rose_gold", "", "_rose_gold")):
+        box = Image.open(ART / f"box_back{back}.png").convert("RGBA")
+        for i, pattern in enumerate(("bar", "heart", "heart")):
+            item = Image.open(ART / f"lipstick_{pattern}.png").convert("RGBA")
+            box.alpha_composite(item, ((MARGIN + 5) * SCALE, (MARGIN + PADDING + (3 - i) * SLOT + 1) * SCALE))
+        box.alpha_composite(Image.open(ART / f"box_front{front}.png").convert("RGBA"))
+        small = fit(box, round(box.width * 0.44))
+        thumb = Image.new("RGBA", (size, size))
+        thumb.alpha_composite(small.crop((0, max(0, (small.height - size) // 2), small.width, (small.height + size) // 2)),
+                              ((size - small.width) // 2, max(0, (size - small.height) // 2)))
+        thumb.save(ART / f"style_box_{style}.png", optimize=True)
+
+    c = Canvas(THUMB, THUMB)
+    marble = Image.open(ART / "table_marble.png").convert("RGB").crop((730, 300, 1070, 640)).resize((size, size), Image.LANCZOS)
+    c.paint(np.asarray(marble) / 255, fill(round_rect(c, 8, 8, 76, 76, 14)))
+    c.save("style_table_marble")
+    tray = Image.open(ART / "tray_velvet.png").convert("RGBA").crop((15, 390, 813, 690))
+    small = fit(tray, size)
+    thumb = Image.new("RGBA", (size, size))
+    thumb.alpha_composite(small, (0, (size - small.height) // 2))
+    thumb.save(ART / "style_tray_velvet.png", optimize=True)
 
 
 # ---------- How to Play 插图。直接用上面导出的口红和盒子拼成 ----------
@@ -483,6 +605,46 @@ def make_from_land():
     save_wav("add_box", slow, 0.7, rate)
 
 
+def modal(seconds, hits, rate=48000):
+    """敲击声：每一下由几个衰减的音和一小段噪声叠成。hits 为 (起点秒, [(频率, 音量, 衰减秒)], 噪声音量, 噪声衰减, 噪声平滑)。"""
+    total = np.zeros(round(seconds * rate))
+    noise = np.random.default_rng(11)
+    for start, tones, noise_level, noise_decay, smooth in hits:
+        first = round(start * rate)
+        t = np.arange(total.size - first) / rate
+        attack = np.minimum(t / 0.0006, 1)
+        for frequency, level, decay in tones:
+            total[first:] += level * attack * np.sin(2 * math.pi * frequency * t) * np.exp(-t / decay)
+        hiss = np.convolve(noise.normal(0, 1, t.size), np.ones(smooth) / math.sqrt(smooth), "same")
+        total[first:] += noise_level * attack * hiss * np.exp(-t / noise_decay)
+    return total * np.minimum((np.arange(total.size)[::-1]) / (0.01 * rate), 1)
+
+
+def make_theme_sounds():
+    """眼影盘、粉底液和刷具筒。三种落入声的音高、长短和亮度都拉开，闭眼也能分。"""
+    rate = 48000
+    # 眼影盘：又短又脆的两小声，像磁吸扣吸住。
+    save_wav("eyeshadow_pickup", modal(0.05, [(0, [(2300, 0.6, 0.005), (3900, 0.3, 0.003)], 0.12, 0.002, 1)]), 0.45, rate)
+    save_wav("eyeshadow_land", modal(0.1, [
+        (0, [(2750, 0.8, 0.006), (4300, 0.55, 0.004), (6100, 0.3, 0.003)], 0.22, 0.0018, 1),
+        (0.034, [(1850, 0.7, 0.008), (3300, 0.4, 0.005)], 0.12, 0.002, 1)]), 0.7, rate)
+    save_wav("eyeshadow_box_complete", modal(0.2, [
+        (0, [(1250, 0.45, 0.012), (2400, 0.3, 0.008)], 0.1, 0.004, 3),
+        (0.07, [(980, 0.8, 0.018), (2100, 0.7, 0.012), (3700, 0.45, 0.007)], 0.25, 0.003, 1)]), 0.85, rate)
+    # 粉底液：厚底玻璃放下，低而沉，只带一点玻璃亮音。
+    save_wav("foundation_pickup", modal(0.09, [(0, [(1320, 0.4, 0.022), (3150, 0.22, 0.014)], 0.04, 0.003, 4)]), 0.4, rate)
+    save_wav("foundation_land", modal(0.26, [
+        (0, [(196, 1.0, 0.055), (392, 0.75, 0.042), (587, 0.4, 0.026), (1240, 0.24, 0.022), (2480, 0.2, 0.034)], 0.22, 0.006, 24)]), 0.8, rate)
+    save_wav("foundation_box_complete", modal(0.34, [
+        (0, [(1700, 0.12, 0.004)], 0.1, 0.006, 5), (0.045, [(1800, 0.14, 0.004)], 0.12, 0.006, 5),
+        (0.09, [(1900, 0.16, 0.004)], 0.14, 0.006, 5),
+        (0.15, [(262, 0.9, 0.05), (524, 0.7, 0.036), (1180, 0.35, 0.02), (2640, 0.12, 0.035)], 0.2, 0.005, 12)]), 0.85, rate)
+    # 刷具筒：厚亚克力的一声磕碰。
+    save_wav("brush_holder", modal(0.2, [
+        (0, [(640, 0.8, 0.03), (1180, 0.7, 0.024), (2260, 0.35, 0.014)], 0.15, 0.003, 3),
+        (0.055, [(700, 0.25, 0.02), (1290, 0.2, 0.016)], 0.04, 0.003, 3)]), 0.75, rate)
+
+
 def make_click():
     """按钮点击：很轻、很短的一声「嗒」，比拿起声更高、更薄。"""
     rate = 48000
@@ -508,16 +670,23 @@ def cut_recordings():
 def main():
     ART.mkdir(exist_ok=True)
     AUDIO.mkdir(exist_ok=True)
-    for shade in json.loads((ASSETS / "Config/shade_table.json").read_text())["shades"]:
-        draw_lipstick(shade)
-    draw_lipstick_mask()
+    shades = json.loads((ASSETS / "Config/shade_table.json").read_text())["shades"]
+    for item in MARKS:
+        for shade in shades:
+            draw_item(item, shade)
+        draw_item_mask(item)
+    draw_item("lipstick", shades[0], "collector", "lipstick_collector")
     draw_hidden_lipstick()
     draw_box()
+    draw_box_overlays()
+    draw_vanity()
+    draw_style_thumbs()
     draw_effects()
     draw_icons()
     draw_guides()
     draw_background()
     cut_recordings()
+    make_theme_sounds()
     make_click()
     make_reveal()
     make_from_land()

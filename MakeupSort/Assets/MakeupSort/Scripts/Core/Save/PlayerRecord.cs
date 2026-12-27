@@ -39,6 +39,9 @@ namespace MakeupSort.Core
         /// <summary>外观编号到实付金币。</summary>
         public SortedDictionary<string, long> OwnedCosmetics { get; } = NewAccount();
 
+        /// <summary>外观类别到正在使用的外观编号。没选过的类别不写，留给备份补上。</summary>
+        public SortedDictionary<string, string> EquippedCosmetics { get; } = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
         public SortedSet<string> UsedFreeTools { get; } = new SortedSet<string>(StringComparer.Ordinal);
 
         [JsonIgnore]

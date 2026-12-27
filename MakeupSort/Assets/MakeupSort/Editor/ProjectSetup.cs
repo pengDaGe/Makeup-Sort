@@ -241,21 +241,23 @@ namespace MakeupSort.Editor
                 AssetDatabase.CreateAsset(skin, SkinPath);
             }
 
-            skin.lipsticks = LevelLibrary.LoadShadeTable().Shades.Select(shade => new GameSkin.Lipstick
+            skin.themes = new[] { LevelThemes.Lipstick, LevelThemes.Eyeshadow, LevelThemes.Foundation }.Select(LoadTheme).ToArray();
+            skin.collectorLipstick = LoadItem("pattern_heart", "lipstick_collector");
+            skin.cosmetics = Cosmetic.All.Select(LoadCosmetic).ToArray();
+            skin.milestones = new[]
             {
-                patternId = shade.PatternId,
-                sprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_")),
-                softSprite = LoadArt(shade.PatternId.Replace("pattern_", "lipstick_") + "_soft")
-            }).ToArray();
-            skin.lipstickMask = LoadArt("lipstick_mask");
+                LoadMilestone(Milestones.CollectorLipstick, "lipstick", "land"),
+                LoadMilestone(Milestones.BrushHolder, "brush_holder", "brush_holder"),
+                LoadMilestone(Milestones.Eyeshadow, "eyeshadow", "eyeshadow_land"),
+                LoadMilestone(Milestones.Foundation, "foundation", "foundation_land")
+            };
             skin.lipstickHidden = LoadArt("lipstick_hidden");
             skin.itemShadow = LoadArt("item_shadow");
-            skin.boxBack = LoadArt("box_back");
-            skin.boxFront = LoadArt("box_front");
             skin.boxRing = LoadArt("box_ring");
             skin.boxGlow = LoadArt("box_glow");
             skin.sweep = LoadArt("sweep");
             skin.sparkle = LoadArt("sparkle");
+            skin.halo = LoadArt("halo");
             skin.rounded = LoadArt("rounded");
             skin.roundedRing = LoadArt("rounded_ring");
             skin.softShadow = LoadArt("soft_shadow");
@@ -267,14 +269,12 @@ namespace MakeupSort.Editor
             skin.iconLock = LoadArt("icon_lock");
             skin.iconCheck = LoadArt("icon_check");
             skin.iconGift = LoadArt("icon_gift");
+            skin.iconVanity = LoadArt("icon_vanity");
             skin.iconCoin = LoadArt("icon_coin");
             skin.guides = new[] { LoadArt("guide_1"), LoadArt("guide_2"), LoadArt("guide_3") };
             skin.displayFont = LoadRequired<Font>($"{FontFolder}/PlayfairDisplay-SemiBold.ttf");
             skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");
             skin.titleFont = LoadRequired<Font>($"{FontFolder}/Montserrat-SemiBold.ttf");
-            skin.pickup = LoadAudio("pickup");
-            skin.land = LoadAudio("land");
-            skin.boxComplete = LoadAudio("box_complete");
             skin.reject = LoadAudio("reject");
             skin.levelComplete = LoadAudio("level_complete");
             skin.click = LoadAudio("click");
@@ -285,6 +285,59 @@ namespace MakeupSort.Editor
             AssetDatabase.SaveAssetIfDirty(skin);
             return skin;
         }
+
+        static GameSkin.ItemTheme LoadTheme(string theme)
+        {
+            // 口红的声音最早入库，文件名没有前缀。
+            var prefix = theme == LevelThemes.Lipstick ? "" : theme + "_";
+            return new GameSkin.ItemTheme
+            {
+                id = theme,
+                items = LevelLibrary.LoadShadeTable().Shades
+                    .Select(shade => LoadItem(shade.PatternId, shade.PatternId.Replace("pattern_", theme + "_"))).ToArray(),
+                mask = LoadArt(theme + "_mask"),
+                pickup = LoadAudio(prefix + "pickup"),
+                land = LoadAudio(prefix + "land"),
+                boxComplete = LoadAudio(prefix + "box_complete")
+            };
+        }
+
+        static GameSkin.ItemArt LoadItem(string patternId, string artName) => new GameSkin.ItemArt
+        {
+            patternId = patternId,
+            sprite = LoadArt(artName),
+            softSprite = LoadArt(artName + "_soft")
+        };
+
+        static GameSkin.CosmeticArt LoadCosmetic(Cosmetic cosmetic)
+        {
+            var art = new GameSkin.CosmeticArt { id = cosmetic.Id };
+            if (cosmetic.Slot == Cosmetic.BoxSlot)
+            {
+                // 金边两款只换盒框，盒身与默认款相同。
+                art.sprite = LoadArt(cosmetic.Id == "box_clear" ? "box_back_clear" : "box_back");
+                art.frontSprite = LoadArt(cosmetic.IsDefault ? "box_front" : cosmetic.Id.Replace("box_", "box_front_"));
+            }
+            else if (cosmetic.Id != "tray_none")
+            {
+                art.sprite = LoadArt(cosmetic.Id);
+            }
+
+            if (cosmetic.Slot == Cosmetic.BoxSlot || !cosmetic.IsDefault)
+            {
+                art.thumb = LoadArt("style_" + cosmetic.Id);
+            }
+
+            return art;
+        }
+
+        static GameSkin.MilestoneArt LoadMilestone(int levelId, string artName, string soundName) => new GameSkin.MilestoneArt
+        {
+            levelId = levelId,
+            sprite = LoadArt("vanity_" + artName),
+            shape = LoadArt($"vanity_{artName}_shape"),
+            sound = LoadAudio(soundName)
+        };
 
         static void CreateBootScene()
         {

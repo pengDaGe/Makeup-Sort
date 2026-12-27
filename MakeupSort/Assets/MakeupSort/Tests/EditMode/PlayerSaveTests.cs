@@ -157,11 +157,12 @@ namespace MakeupSort.Core.Tests
             var save = Open("a");
 
             Assert.That(save.TrySpend(301), Is.False);
-            Assert.That(save.TryBuyCosmetic("box.tall", 301), Is.False);
+            Assert.That(save.TryBuyCosmetic(Cosmetic.Get("box_rose_gold")), Is.False);
             Assert.That(save.Balance, Is.EqualTo(300));
+            Assert.That(save.TryAddIncome("test", 200), Is.True);
             Assert.That(save.TrySpend(200), Is.True);
-            Assert.That(save.TryBuyCosmetic("box.tall", 100), Is.True);
-            Assert.That(save.TryBuyCosmetic("box.tall", 100), Is.True, "已经拥有，不再扣款。");
+            Assert.That(save.TryBuyCosmetic(Cosmetic.Get("box_champagne")), Is.True);
+            Assert.That(save.TryBuyCosmetic(Cosmetic.Get("box_champagne")), Is.True, "已经拥有，不再扣款。");
             Assert.That(save.Balance, Is.Zero);
             Assert.That(save.TrySpend(1), Is.False);
         }
@@ -240,11 +241,70 @@ namespace MakeupSort.Core.Tests
         {
             var a = Open("a", new FakeBackup());
             var b = Open("b", new FakeBackup());
-            a.TryBuyCosmetic("box.tall", 300);
-            b.TryBuyCosmetic("box.tall", 280);
+            a.TryBuyCosmetic(Cosmetic.Get("box_champagne"));
+            b.Economy.Cosmetics["box_champagne"] = 280;
+            b.TryBuyCosmetic(Cosmetic.Get("box_champagne"));
 
             Exchange(a, b);
             Assert.That((a.Balance, b.Balance), Is.EqualTo((20L, 20L)));
+        }
+
+        /// <summary>M5、M20：买下就换上，换回默认款不丢；没买的换不上；重开后都还在。</summary>
+        [Test]
+        public void Cosmetics_AreEquippedOnPurchaseAndKeptAfterRelaunch()
+        {
+            var save = Open("a");
+            var champagne = Cosmetic.Get("box_champagne");
+            Assert.That(save.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_classic"));
+            Assert.That(save.TryEquip(champagne), Is.False);
+            Assert.That(save.TryBuyCosmetic(champagne), Is.True);
+            Assert.That(save.GetEquipped(Cosmetic.BoxSlot), Is.SameAs(champagne));
+            Assert.That(Open("a").GetEquipped(Cosmetic.BoxSlot), Is.SameAs(champagne));
+
+            Assert.That(save.TryEquip(Cosmetic.Get("box_classic")), Is.True);
+            var reopened = Open("a");
+            Assert.That(reopened.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_classic"));
+            Assert.That(reopened.OwnsCosmetic(champagne), Is.True);
+        }
+
+        /// <summary>M18：高透收纳盒通关第 5 关获得，不能用金币买；每个里程碑只提示一次。</summary>
+        [Test]
+        public void Milestones_UnlockOnceAndGiveTheClearBox()
+        {
+            var save = Open("a");
+            var clear = Cosmetic.Get("box_clear");
+            ClearThrough(save, 4);
+            Assert.That(save.OwnsCosmetic(clear), Is.False);
+            Assert.That(save.TryBuyCosmetic(clear), Is.False);
+            Assert.That(Milestones.LevelIds.Where(save.IsUnlocked), Is.EqualTo(new[] { 3 }));
+
+            ClearThrough(save, 20);
+            Assert.That(save.TryEquip(clear), Is.True);
+            Assert.That(Milestones.LevelIds.Where(save.HasUnseenUnlock), Is.EqualTo(new[] { 3, 5, 10, 20 }));
+            Assert.That(save.HasUnseenUnlock(4), Is.False);
+            save.MarkUnlockSeen(5);
+            save.RecordWin(5, "Normal");
+            Assert.That(Milestones.LevelIds.Where(Open("a").HasUnseenUnlock), Is.EqualTo(new[] { 3, 10, 20 }));
+        }
+
+        /// <summary>M21：重装后找回物品和外观；另一台设备已经自己选过外观时，不被备份改掉。</summary>
+        [Test]
+        public void Backup_RestoresCosmeticsButKeepsTheLocalChoice()
+        {
+            var old = Open("old");
+            ClearThrough(old, 5);
+            old.TryBuyCosmetic(Cosmetic.Get("box_champagne"));
+
+            var fresh = Open("fresh");
+            Assert.That(fresh.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_champagne"));
+            Assert.That(fresh.IsUnlocked(Milestones.BrushHolder), Is.True);
+
+            fresh.TryEquip(Cosmetic.Get("box_clear"));
+            old.Sync();
+            fresh.Sync();
+            Assert.That(old.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_champagne"));
+            Assert.That(fresh.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_clear"));
+            Assert.That(old.Sync() || fresh.Sync(), Is.False, "再次合并不应有变化。");
         }
 
         [Test]

@@ -33,7 +33,10 @@ namespace MakeupSort.Core
             }
 
             var spec = LevelCurve.Get(level.LevelId);
-            Check(level.Theme == LevelData.LipstickTheme, "theme 应为 lipstick");
+            var theme = LevelThemes.Get(level.LevelId);
+            Check(level.Theme == theme, $"theme 应为 {theme}");
+            Check(level.ShadeTable.All(s => s.MaterialSfx == LevelThemes.GetMaterialSfx(theme)),
+                $"materialSfx 应为 {LevelThemes.GetMaterialSfx(theme)}");
             Check(level.Capacity == LevelCurve.Capacity, $"capacity 应为 {LevelCurve.Capacity}");
             Check(level.ShadeCount == spec.ShadeCount, $"shadeCount 应为 {spec.ShadeCount}");
             Check(level.EmptyBoxCount == spec.EmptyBoxCount, $"emptyBoxCount 应为 {spec.EmptyBoxCount}");

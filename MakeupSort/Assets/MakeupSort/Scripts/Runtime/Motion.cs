@@ -47,6 +47,11 @@ namespace MakeupSort.Runtime
         public const float WinSweepSeconds = 0.5f;
         public const float WinSweepStagger = 0.03f;
 
+        public const float ShowcaseSeconds = 0.35f;
+        public const float ShowcaseScale = 0.12f;
+        public const float LockedShakeSeconds = 0.25f;
+        public const float LockedShakeDistance = 3f;
+
         public const float PopupOpenSeconds = 0.28f;
         public const float PopupCloseSeconds = 0.18f;
         public const float PopupStartScale = 0.8f;

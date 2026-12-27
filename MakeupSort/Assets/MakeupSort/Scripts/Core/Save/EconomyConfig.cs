@@ -17,6 +17,9 @@ namespace MakeupSort.Core
         public Dictionary<int, int> Milestones { get; set; }
 
         public ToolPrices Tools { get; set; }
+
+        /// <summary>要花金币买的外观，键为外观编号。</summary>
+        public Dictionary<string, int> Cosmetics { get; set; }
     }
 
     [JsonObject(ItemRequired = Required.Always)]

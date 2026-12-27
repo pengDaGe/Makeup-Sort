@@ -60,6 +60,9 @@ namespace MakeupSort.Runtime
         Coroutine introTimer;
         WinReward reward;
 
+        // 解锁弹层开着时，开局提示先不出，等它关掉。
+        bool guidancePending;
+
         public LevelData Level { get; private set; }
 
         public MatchSession Session { get; private set; }
@@ -75,6 +78,9 @@ namespace MakeupSort.Runtime
         public IReadOnlyList<BoxView> Boxes => board.Boxes;
 
         public ResultPanel Result { get; private set; }
+
+        /// <summary>里程碑关过后，进入下一关时盖在盘面上的解锁弹层。</summary>
+        public UnlockPanel Unlock { get; private set; }
 
         public PressButton HomeButton { get; private set; }
 
@@ -121,6 +127,11 @@ namespace MakeupSort.Runtime
                 hintTimer = StartCoroutine(HideHintLater());
             }
 
+            if (guidancePending)
+            {
+                ShowGuidance();
+            }
+
             RefreshHighlights();
             if (Session.Outcome == BoardOutcome.Lost || (Session.Outcome == BoardOutcome.Won && !Result.IsVisible))
             {
@@ -162,11 +173,21 @@ namespace MakeupSort.Runtime
             Result.Hide();
             HideConfirm();
             HideHint();
-            ShowIntro();
+            HideIntro();
+            Feedback.SetTheme(ui.Skin.GetTheme(Level.Theme));
             ShowBoard();
             RestoreHintHighlight();
-            ShowHintIfNew();
-            ShowToolIntro();
+            guidancePending = true;
+            if (app.Save.HasUnseenUnlock(levelId - 1))
+            {
+                Unlock.Show(levelId - 1, CloseUnlock, OpenVanityFromUnlock);
+            }
+            else
+            {
+                Unlock.HideNow();
+                ShowGuidance();
+            }
+
             RefreshHighlights();
             RefreshTools();
             if (Session.Outcome != BoardOutcome.Playing)
@@ -175,12 +196,38 @@ namespace MakeupSort.Runtime
             }
         }
 
+        /// <summary>开局的难度说明和教学提示。</summary>
+        void ShowGuidance()
+        {
+            guidancePending = false;
+            ShowIntro();
+            ShowHintIfNew();
+            ShowToolIntro();
+        }
+
+        void CloseUnlock()
+        {
+            app.Save.MarkUnlockSeen(Level.LevelId - 1);
+            Unlock.Hide();
+            ShowGuidance();
+            RefreshHighlights();
+        }
+
+        /// <summary>从梳妆台返回时回到这一关，开局提示那时再出。</summary>
+        void OpenVanityFromUnlock()
+        {
+            app.Save.MarkUnlockSeen(Level.LevelId - 1);
+            Unlock.HideNow();
+            app.OpenVanity();
+        }
+
         /// <summary>丢掉上一局。从首页进入新的一关之前调用，免得旧盘面和旧弹层闪一下。</summary>
         internal void Discard()
         {
             Session = null;
             HideHint();
             Result.HideNow();
+            Unlock.HideNow();
         }
 
         void CancelMotion()
@@ -207,6 +254,8 @@ namespace MakeupSort.Runtime
         {
             var showTools = Level.LevelId >= app.Save.Economy.Tools.UndoLevel;
             board.SetLift(showTools ? 36f : 0f);
+            board.SetLook(ui.Skin.GetTheme(Level.Theme), app.Save.IsUnlocked(Milestones.CollectorLipstick),
+                ui.Skin.GetCosmetic(app.Save.GetEquipped(Cosmetic.BoxSlot).Id));
             board.Show(Session.Board, Settings.colorBlindAssistEnabled);
         }
 
@@ -365,6 +414,17 @@ namespace MakeupSort.Runtime
         /// <summary>难关开局时标明难度和奖励，几秒后收起。奖励已经领过就只写难度。</summary>
         void ShowIntro()
         {
+            HideIntro();
+            if (ui.GetDifficultyName(Level.Difficulty) is string difficulty)
+            {
+                var coins = app.Save.GetPendingReward(Level.LevelId, Level.Difficulty);
+                introText.text = coins > 0 ? ui.Strings.Get("level.difficultyReward", difficulty, coins) : difficulty;
+                introTimer = StartCoroutine(HideIntroLater());
+            }
+        }
+
+        void HideIntro()
+        {
             if (introTimer != null)
             {
                 StopCoroutine(introTimer);
@@ -372,12 +432,6 @@ namespace MakeupSort.Runtime
             }
 
             introText.text = "";
-            if (ui.GetDifficultyName(Level.Difficulty) is string difficulty)
-            {
-                var coins = app.Save.GetPendingReward(Level.LevelId, Level.Difficulty);
-                introText.text = coins > 0 ? ui.Strings.Get("level.difficultyReward", difficulty, coins) : difficulty;
-                introTimer = StartCoroutine(HideIntroLater());
-            }
         }
 
         IEnumerator HideIntroLater()
@@ -506,6 +560,7 @@ namespace MakeupSort.Runtime
             spendText = UiKit.AddText(transform, "Spend", skin.titleFont, 15, UiColors.TextPrimary);
             BuildConfirm();
             Result = ResultPanel.Create(transform, ui);
+            Unlock = UnlockPanel.Create(transform, ui);
         }
 
         void BuildTools()

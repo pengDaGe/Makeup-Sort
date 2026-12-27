@@ -1,9 +1,9 @@
-"""用 Blender 渲染口红和亚克力盒的原始图，存到 renders/，再由 generate.py 合成切图。
+"""用 Blender 渲染三种物品和亚克力盒的原始图，存到 renders/，再由 generate.py 合成切图。
 
 只有改造型、材质或色值时才需要重跑：
-    Blender -b -P tools/placeholder-assets/render_3d.py -- [口红色号编号或 box，不写则全部]
+    Blender -b -P tools/placeholder-assets/render_3d.py -- [lipstick、eyeshadow、foundation、collector、box，或加色号如 eyeshadow_1，不写则全部]
 
-单位：1 = 10 pt。口红沿 X 横放，盒子沿 Z 竖放，镜头在 -Y 一侧，主光在左上。
+单位：1 = 10 pt。物品沿 X 横放，盒子沿 Z 竖放，镜头在 -Y 一侧，主光在左上。
 """
 import json
 import math
@@ -18,7 +18,7 @@ SHADES = HERE.parents[1] / "MakeupSort/Assets/MakeupSort/Config/shade_table.json
 OUT = HERE / "renders"
 
 # 切图尺寸（像素）与渲染倍数，对应 generate.py 的 62×38 pt 和 96×194 pt 画布。
-LIPSTICK_PX, LIPSTICK_ZOOM = (186, 114), 4
+ITEM_PX, ITEM_ZOOM = (186, 114), 4
 BOX_PX, BOX_ZOOM = (288, 582), 2
 
 
@@ -76,8 +76,17 @@ def cylinder(name, x0, x1, radius, round_off, mat, steps=10, segments=160):
     return o
 
 
-def build_lipstick(color):
-    casing = material("casing", linear(color), Metallic=0.2, Roughness=0.26, Coat_Weight=1.0, Coat_Roughness=0.05)
+def build_collector(color):
+    """第 3 关解锁的典藏外壳：抛光金属管身，中段多一道金环。颜色、膏体和图案位置不变。"""
+    casing = material("casing", linear(color), Metallic=0.95, Roughness=0.14, Coat_Weight=1.0, Coat_Roughness=0.02)
+    build_lipstick(color, casing)
+    gold = material("ring", linear("#F0CC88"), Metallic=1.0, Roughness=0.1)
+    cylinder("ring left", -2.56, -2.42, 1.53, 0.05, gold)
+    cylinder("ring right", 0.3, 0.44, 1.53, 0.05, gold)
+
+
+def build_lipstick(color, casing=None):
+    casing = casing or material("casing", linear(color), Metallic=0.2, Roughness=0.26, Coat_Weight=1.0, Coat_Roughness=0.05)
     gold = material("gold", linear("#E2B96F"), Metallic=1.0, Roughness=0.18)
     velvet = material("bullet", linear(color), Roughness=0.5, Specular_IOR_Level=0.25)
     # 管身左上的一道高光，以及三处金属环上的反光。镜头正对 X 轴，反光出现在灯的正前方。
@@ -122,6 +131,55 @@ def plate(name, rects, depth, bevel, y, mat):
     curve.materials.append(mat)
     o = link(name, curve)
     o.rotation_euler, o.location = (math.pi / 2, 0, 0), (0, y, 0)
+    return o
+
+
+def build_eyeshadow(color):
+    """闭合的眼影盘：左侧金属合页，右侧磁吸扣，盖上开窗露出压粉。整体前倾，露出上沿厚度。"""
+    shell = material("shell", linear("#DDBFAE"), Roughness=0.16, Coat_Weight=1.0, Coat_Roughness=0.04)
+    gold = material("gold", linear("#E2B96F"), Metallic=1.0, Roughness=0.2)
+    # 压粉正对补光，会比口红管身亮，先压暗一点；细颗粒让它看起来是粉，不是塑料。
+    powder = material("powder", [c * 0.88 for c in linear(color)[:3]] + [1], Roughness=0.95, Specular_IOR_Level=0.1)
+    tree = powder.node_tree
+    grain, bump = tree.nodes.new("ShaderNodeTexNoise"), tree.nodes.new("ShaderNodeBump")
+    grain.inputs["Scale"].default_value, bump.inputs["Strength"].default_value = 14, 0.35
+    bump.inputs["Distance"].default_value = 0.05
+    tree.links.new(grain.outputs[0], bump.inputs["Height"])
+    tree.links.new(bump.outputs[0], tree.nodes["Principled BSDF"].inputs["Normal"])
+    body = (5.7, 3.3, 0.5, 0)
+    # 上沿的一道硬高光，让外壳看起来是亮面塑料。
+    strip = area_light((-0.6, 0.5, 10), (-0.6, 0, 0), 4.2, 0.9, 320)
+    strip.visible_diffuse = False
+    parts = [plate("base", [body], 0.55, 0.12, 0.34, shell),
+             plate("lid", [body, (5.0, 2.72, 0.3, 0)], 0.42, 0.1, -0.2, shell),
+             plate("trim", [(5.1, 2.82, 0.34, 0), (4.88, 2.6, 0.24, 0)], 0.1, 0.03, -0.3, gold),
+             plate("pan", [(5.0, 2.72, 0.3, 0)], 0.3, 0.08, -0.1, powder)]
+    clasp = plate("clasp", [(0.42, 1.0, 0.16, 0)], 0.86, 0.08, -0.06, gold)
+    clasp.location.x = 2.86
+    parts.append(clasp)
+    for z in (-0.95, 0.95):
+        hinge = plate("hinge", [(0.26, 0.62, 0.1, 0)], 0.6, 0.06, 0.05, gold)
+        hinge.location.x, hinge.location.z = -2.88, z
+        parts.append(hinge)
+    tilt = link("tilt", None)
+    for part in parts:
+        part.parent = tilt
+    tilt.rotation_euler.x = math.radians(13)
+
+
+def build_foundation(color):
+    """横放的短瓶：左边彩色瓶盖，右边厚底磨砂玻璃。瓶身和液体都用中性浅色，不表示色号。"""
+    cap = material("cap", linear(color), Metallic=0.2, Roughness=0.26, Coat_Weight=1.0, Coat_Roughness=0.05)
+    gold = material("gold", linear("#E2B96F"), Metallic=1.0, Roughness=0.18)
+    glass = material("glass", (0.97, 0.98, 0.98, 1), Roughness=0.22, IOR=1.45, Transmission_Weight=1.0)
+    liquid = material("liquid", linear("#EADFD2"), Roughness=0.5)
+    for x, width, power in ((-1.6, 2.0, 420), (1.5, 2.2, 260)):
+        strip = area_light((x, 1.6, 10), (x, 0, 0), width, 1.1, power)
+        strip.visible_diffuse = False
+    cylinder("cap", -3.0, -0.2, 1.42, 0.16, cap)
+    cylinder("collar", -0.2, 0.06, 1.2, 0.06, gold)
+    cylinder("glass", 0.06, 3.12, 1.52, 0.4, glass)
+    cylinder("liquid", 0.2, 2.5, 1.22, 0.3, liquid)
 
 
 def build_box():
@@ -169,7 +227,7 @@ def light_scene(k, floor_tone):
     tree.nodes["Background"].inputs[1].default_value = 0.8
 
 
-def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, floor_tone=0.3, ortho=None, angle=None):
+def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, floor_tone=0.3, ortho=None, angle=None, out=OUT):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     build()
@@ -193,7 +251,7 @@ def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, flo
     r.engine, r.film_transparent = "CYCLES", True
     r.resolution_x, r.resolution_y = pixels[0] * zoom, pixels[1] * zoom
     r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"
-    r.filepath = str(OUT / f"{name}.png")
+    r.filepath = str(out / f"{name}.png")
     cycles = scene.cycles
     cycles.device, cycles.samples, cycles.use_denoising = "GPU", samples, True
     cycles.film_transparent_glass = True
@@ -205,14 +263,21 @@ def render(name, build, pixels, zoom, samples, camera_at, target, scale=1.0, flo
 def main():
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     OUT.mkdir(exist_ok=True)
+    builders = {"lipstick": build_lipstick, "eyeshadow": build_eyeshadow, "foundation": build_foundation}
     for shade in json.loads(SHADES.read_text())["shades"]:
-        if not wanted or str(shade["shadeId"]) in wanted:
-            render(f"lipstick_{shade['shadeId']}", lambda: build_lipstick(shade["color"]), LIPSTICK_PX, LIPSTICK_ZOOM, 128,
-                   (0.08, -30, 7), (0.08, 0, -0.05), ortho=6.6)
+        for item, build in builders.items():
+            name = f"{item}_{shade['shadeId']}"
+            if not wanted or item in wanted or name in wanted:
+                render(name, lambda: build(shade["color"]), ITEM_PX, ITEM_ZOOM, 128,
+                       (0.08, -30, 7), (0.08, 0, -0.05), ortho=6.6)
+    if not wanted or "collector" in wanted:
+        red = json.loads(SHADES.read_text())["shades"][0]["color"]
+        render("collector", lambda: build_collector(red), ITEM_PX, ITEM_ZOOM, 128, (0.08, -30, 7), (0.08, 0, -0.05), ortho=6.6)
     if not wanted or "box" in wanted:
         # 轻微透视，露出格子内壁。盒口平面离镜头 60，正好对齐 72×170 pt。
         render("box", build_box, BOX_PX, BOX_ZOOM, 256, (0, -61.8, 0), (0, 0, 0),
                scale=2.6, floor_tone=0.45, angle=2 * math.atan(19.4 / 2 / 60))
 
 
-main()
+if __name__ == "__main__":
+    main()

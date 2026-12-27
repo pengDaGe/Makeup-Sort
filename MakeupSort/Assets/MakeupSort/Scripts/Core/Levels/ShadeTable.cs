@@ -22,7 +22,5 @@ namespace MakeupSort.Core
         public string Color { get; set; }
 
         public string PatternId { get; set; }
-
-        public string MaterialSfx { get; set; }
     }
 }

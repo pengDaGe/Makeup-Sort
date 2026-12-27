@@ -33,7 +33,13 @@ namespace MakeupSort.Runtime
         public static readonly Color Champagne = Hex(0xD4AF77);
         public static readonly Color Sparkle = Hex(0xFFF1D6);
         public static readonly Color Warn = Hex(0xE7A0A8);
+        /// <summary>未解锁物品的剪影。</summary>
+        public static readonly Color Silhouette = WithAlpha(Hex(0x8C5A62), 0.22f);
+
         public static readonly Color Veil = WithAlpha(TextPrimary, 0.28f);
+
+        /// <summary>解锁弹层的底色，比结算深一些，让物品更突出。</summary>
+        public static readonly Color UnlockVeil = WithAlpha(TextPrimary, 0.5f);
 
         static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 

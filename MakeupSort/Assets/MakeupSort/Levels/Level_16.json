@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "levelId": 16,
-  "theme": "lipstick",
+  "theme": "eyeshadow",
   "capacity": 4,
   "shadeCount": 6,
   "emptyBoxCount": 2,
@@ -17,12 +17,12 @@
   ],
   "hiddenMask": [],
   "shadeTable": [
-    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"lipstick_acrylic"},
-    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"lipstick_acrylic"},
-    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"lipstick_acrylic"},
-    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"lipstick_acrylic"},
-    {"shadeId":5,"patternId":"pattern_diamond","materialSfx":"lipstick_acrylic"},
-    {"shadeId":6,"patternId":"pattern_square","materialSfx":"lipstick_acrylic"}
+    {"shadeId":1,"patternId":"pattern_heart","materialSfx":"eyeshadow_magnetic"},
+    {"shadeId":2,"patternId":"pattern_bar","materialSfx":"eyeshadow_magnetic"},
+    {"shadeId":3,"patternId":"pattern_dot","materialSfx":"eyeshadow_magnetic"},
+    {"shadeId":4,"patternId":"pattern_triangle","materialSfx":"eyeshadow_magnetic"},
+    {"shadeId":5,"patternId":"pattern_diamond","materialSfx":"eyeshadow_magnetic"},
+    {"shadeId":6,"patternId":"pattern_square","materialSfx":"eyeshadow_magnetic"}
   ],
   "difficulty": "Normal",
   "targetBand": {"minMoves":13,"maxMoves":15,"minScore":13.0,"maxScore":15.0},

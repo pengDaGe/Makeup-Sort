@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace MakeupSort.Runtime
 {
     /// <summary>
-    /// 一支口红。同一时刻只播一段动作，新动作会接着当前位置开始，旧动作直接停掉。
+    /// 一件物品：口红、眼影盘或粉底液。同一时刻只播一段动作，新动作会接着当前位置开始，旧动作直接停掉。
     /// </summary>
     public sealed class ItemView : MonoBehaviour
     {
@@ -46,9 +46,9 @@ namespace MakeupSort.Runtime
             view.group.blocksRaycasts = false;
             view.shadow = UiKit.AddImage(root, "Shadow", Color.white, skin.itemShadow);
             UiKit.Place(view.shadow.rectTransform, center, new Vector2(3f, -LiftedShadowDrop), new Vector2(66f, 22f));
-            view.image = UiKit.AddImage(root, "Lipstick", Color.white);
+            view.image = UiKit.AddImage(root, "Art", Color.white);
             UiKit.Stretch(view.image.rectTransform);
-            view.flash = UiKit.AddImage(root, "Flash", Color.clear, skin.lipstickMask);
+            view.flash = UiKit.AddImage(root, "Flash", Color.clear);
             UiKit.Stretch(view.flash.rectTransform);
             return view;
         }
@@ -69,6 +69,9 @@ namespace MakeupSort.Runtime
             flash.color = Color.clear;
             Pose(position, 1f, 0f);
         }
+
+        /// <summary>闪光用的外形，跟随物品种类。</summary>
+        internal void SetMask(Sprite mask) => flash.sprite = mask;
 
         internal void Hide() => gameObject.SetActive(false);
 

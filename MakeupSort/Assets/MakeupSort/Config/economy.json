@@ -2,5 +2,6 @@
   "start": 300,
   "levelRewards": {"Normal":20,"Hard":50,"SuperHard":80},
   "milestones": {"3":50,"5":50,"10":100,"20":150},
-  "tools": {"undo":40,"hint":60,"extraBox":[200,300],"undoLevel":4,"hintLevel":6,"extraBoxLevel":8}
+  "tools": {"undo":40,"hint":60,"extraBox":[200,300],"undoLevel":4,"hintLevel":6,"extraBoxLevel":8},
+  "cosmetics": {"box_champagne":300,"box_rose_gold":400,"table_marble":500,"tray_velvet":600}
 }

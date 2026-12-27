@@ -9,6 +9,7 @@ namespace MakeupSort.Core
     /// <summary>
     /// 把本机和各次安装的备份合成一份，规则见技术文档第 8.4 节。
     /// 结果与传入顺序无关，对已经合并过的数据再合并一次也不变。
+    /// 正在使用的外观例外：每台设备各选各的，排在前面的记录优先，本机要放在第一个。
     /// </summary>
     public static class BackupMerge
     {
@@ -23,6 +24,10 @@ namespace MakeupSort.Core
                 Union(merged.Income, record.Income, Math.Max);
                 Union(merged.Spent, record.Spent, Math.Max);
                 Union(merged.OwnedCosmetics, record.OwnedCosmetics, Math.Min);
+                foreach (var pair in record.EquippedCosmetics)
+                {
+                    merged.EquippedCosmetics.TryAdd(pair.Key, pair.Value);
+                }
             }
 
             CoverShortfall(merged);

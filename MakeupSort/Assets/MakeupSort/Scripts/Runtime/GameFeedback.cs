@@ -14,7 +14,10 @@ namespace MakeupSort.Runtime
         Click,
         Reveal,
         Undo,
-        AddBox
+        AddBox,
+
+        /// <summary>梳妆台和解锁弹层里点物品。</summary>
+        Showcase
     }
 
     /// <summary>声音和震动的唯一出口。设置开关只在这里生效，不影响调用方。</summary>
@@ -28,6 +31,7 @@ namespace MakeupSort.Runtime
 
         readonly AudioSource[] voices = new AudioSource[VoiceCount];
         GameSkin skin;
+        GameSkin.ItemTheme theme;
         PlaySettings settings;
         int nextVoice;
 
@@ -42,6 +46,7 @@ namespace MakeupSort.Runtime
             var view = new GameObject("Feedback").AddComponent<GameFeedback>();
             view.transform.SetParent(parent, false);
             view.skin = skin;
+            view.theme = skin.GetTheme(LevelThemes.Lipstick);
             view.settings = settings;
             for (var i = 0; i < VoiceCount; i++)
             {
@@ -52,17 +57,20 @@ namespace MakeupSort.Runtime
             return view;
         }
 
-        internal void PickUp() => PlaySound(FeedbackCue.PickUp, skin.pickup);
+        /// <summary>拿起、落入和单盒完成换成这种物品的声音。</summary>
+        internal void SetTheme(GameSkin.ItemTheme itemTheme) => theme = itemTheme;
+
+        internal void PickUp() => PlaySound(FeedbackCue.PickUp, theme.pickup);
 
         internal void Land(float pitch)
         {
-            PlaySound(FeedbackCue.Land, skin.land, pitch);
+            PlaySound(FeedbackCue.Land, theme.land, pitch);
             PlayHaptic(FeedbackCue.Land, Haptics.Light);
         }
 
         internal void BoxComplete()
         {
-            PlaySound(FeedbackCue.BoxComplete, skin.boxComplete);
+            PlaySound(FeedbackCue.BoxComplete, theme.boxComplete);
             PlayHaptic(FeedbackCue.BoxComplete, Haptics.Medium);
         }
 
@@ -81,6 +89,13 @@ namespace MakeupSort.Runtime
 
         /// <summary>新空盒放到台面。</summary>
         internal void AddBox() => PlaySound(FeedbackCue.AddBox, skin.addBox);
+
+        /// <summary>展示一件里程碑物品：它自己的声音加一次轻震动。</summary>
+        internal void Showcase(AudioClip sound)
+        {
+            PlaySound(FeedbackCue.Showcase, sound);
+            PlayHaptic(FeedbackCue.Showcase, Haptics.Light);
+        }
 
         void PlaySound(FeedbackCue cue, AudioClip clip, float pitch = 1f)
         {

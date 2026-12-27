@@ -30,7 +30,7 @@ namespace MakeupSort.Runtime
         const float SlotHeight = 40f;
 
         // 贴图四周留给投影和光晕的边。
-        const float ArtMargin = 12f;
+        internal const float ArtMargin = 12f;
 
         public const float Height = LevelCurve.Capacity * SlotHeight + 2f * Padding;
 
@@ -38,6 +38,8 @@ namespace MakeupSort.Runtime
         RectTransform rect;
         RectTransform front;
         RectTransform sweep;
+        Image back;
+        Image frame;
         Image ring;
         Image glow;
         Action onTap;
@@ -60,10 +62,10 @@ namespace MakeupSort.Runtime
             var view = hitArea.gameObject.AddComponent<BoxView>();
             view.rect = hitArea.rectTransform;
             view.onTap = onTap;
-            AddArt(view.rect, "Back", skin.boxBack);
+            view.back = AddArt(view.rect, "Back", null);
 
             view.front = UiKit.AddRect(frontLayer, $"Box Front {index}");
-            AddArt(view.front, "Front", skin.boxFront);
+            view.frame = AddArt(view.front, "Front", null);
             view.ring = AddArt(view.front, "Ring", skin.boxRing);
             view.glow = AddArt(view.front, "Glow", skin.boxGlow);
 
@@ -73,6 +75,13 @@ namespace MakeupSort.Runtime
             clip.gameObject.AddComponent<RectMask2D>();
             view.sweep = UiKit.AddImage(clip, "Sweep", Color.white, skin.sweep).rectTransform;
             return view;
+        }
+
+        /// <summary>换收纳盒外观。</summary>
+        internal void SetStyle(GameSkin.CosmeticArt style)
+        {
+            back.sprite = style.sprite;
+            frame.sprite = style.frontSprite;
         }
 
         internal void LayOut(Vector2 center, float width)

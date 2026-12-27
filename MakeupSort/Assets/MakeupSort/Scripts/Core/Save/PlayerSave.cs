@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -156,11 +157,51 @@ namespace MakeupSort.Core
             });
         }
 
-        /// <summary>买外观。已经拥有时直接返回 true，不再扣款。</summary>
-        public bool TryBuyCosmetic(string id, long price)
+        /// <summary>里程碑物品由已通关关号推出，不另外保存。</summary>
+        public bool IsUnlocked(int milestoneLevelId) => record.ClearedLevelIds.Contains(milestoneLevelId);
+
+        /// <summary>这个里程碑已经解锁，但还没给玩家看过解锁弹层。</summary>
+        public bool HasUnseenUnlock(int levelId)
         {
-            return record.OwnedCosmetics.ContainsKey(id)
-                || (price <= Balance && Commit(next => next.OwnedCosmetics.Add(id, price)));
+            return Milestones.LevelIds.Contains(levelId) && IsUnlocked(levelId) && !HasSeenHint(UnlockHintId(levelId));
+        }
+
+        public void MarkUnlockSeen(int levelId) => MarkHintSeen(UnlockHintId(levelId));
+
+        public bool OwnsCosmetic(Cosmetic cosmetic)
+        {
+            return cosmetic.IsDefault
+                || record.OwnedCosmetics.ContainsKey(cosmetic.Id)
+                || (cosmetic.MilestoneLevelId is int levelId && IsUnlocked(levelId));
+        }
+
+        /// <summary>某一类正在使用的外观。没选过、不认识或还没拥有时都用默认款。</summary>
+        public Cosmetic GetEquipped(string slot)
+        {
+            record.EquippedCosmetics.TryGetValue(slot, out var id);
+            var chosen = Cosmetic.All.FirstOrDefault(c => c.Slot == slot && c.Id == id);
+            return chosen != null && OwnsCosmetic(chosen) ? chosen : Cosmetic.GetDefault(slot);
+        }
+
+        /// <summary>换上已经拥有的外观。</summary>
+        public bool TryEquip(Cosmetic cosmetic)
+        {
+            return OwnsCosmetic(cosmetic) && Commit(next => next.EquippedCosmetics[cosmetic.Slot] = cosmetic.Id);
+        }
+
+        /// <summary>买下外观并立即换上，一次落盘。已经拥有时只换上，不再扣款。余额不足或写盘失败时账目不变。</summary>
+        public bool TryBuyCosmetic(Cosmetic cosmetic)
+        {
+            if (OwnsCosmetic(cosmetic))
+            {
+                return TryEquip(cosmetic);
+            }
+
+            return economy.Cosmetics.TryGetValue(cosmetic.Id, out var price) && price <= Balance && Commit(next =>
+            {
+                next.OwnedCosmetics.Add(cosmetic.Id, price);
+                next.EquippedCosmetics[cosmetic.Slot] = cosmetic.Id;
+            });
         }
 
         public bool HasSeenHint(string hintId) => record.TutorialHintSeen.Contains(hintId);
@@ -256,7 +297,7 @@ namespace MakeupSort.Core
             var records = new List<PlayerRecord> { record };
             canWriteBackup = true;
             backedUpText = null;
-            foreach (var entry in backup.ReadAll())
+            foreach (var entry in backup.ReadAll().OrderBy(pair => pair.Key, StringComparer.Ordinal))
             {
                 if (!entry.Key.StartsWith(BackupKeyPrefix, StringComparison.Ordinal))
                 {
@@ -286,6 +327,8 @@ namespace MakeupSort.Core
         }
 
         static string LevelIncomeId(int levelId) => $"level:{levelId}";
+
+        static string UnlockHintId(int levelId) => $"unlock:{levelId}";
 
         static string MilestoneIncomeId(int levelId) => $"milestone:{levelId}";
 

@@ -12,40 +12,158 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a59cb2519c48467e9e1523f8e7ccc07, type: 3}
   m_Name: GameSkin
   m_EditorClassIdentifier: MakeupSort.Runtime::MakeupSort.Runtime.GameSkin
-  lipsticks:
-  - patternId: pattern_heart
-    sprite: {fileID: 21300000, guid: 2ded6d5db3470491382339406db9a6b0, type: 3}
-    softSprite: {fileID: 21300000, guid: 327ab040bb147483f8846cd223384a5a, type: 3}
-  - patternId: pattern_bar
-    sprite: {fileID: 21300000, guid: b147a6d75b39a4dd7815d1eaa2ab5d52, type: 3}
-    softSprite: {fileID: 21300000, guid: 384899274f0c64d9a9d9da35ed3086a8, type: 3}
-  - patternId: pattern_dot
-    sprite: {fileID: 21300000, guid: 4ec4c1a9b15cb47dc9a993955b60f5cb, type: 3}
-    softSprite: {fileID: 21300000, guid: b2d05fe21e5774c52b6f5e4b4a723462, type: 3}
-  - patternId: pattern_triangle
-    sprite: {fileID: 21300000, guid: d833812b5591c43198257a0403c9a3f5, type: 3}
-    softSprite: {fileID: 21300000, guid: 873416b5a82f64974b62a9aef8b621c6, type: 3}
-  - patternId: pattern_diamond
-    sprite: {fileID: 21300000, guid: dcd21eb7daf134466b22dd46f1e689bc, type: 3}
-    softSprite: {fileID: 21300000, guid: 0c1aedc5c1fda45e18a35618783811f7, type: 3}
-  - patternId: pattern_square
-    sprite: {fileID: 21300000, guid: a9c70f567a93c4ef2a20520f13df5852, type: 3}
-    softSprite: {fileID: 21300000, guid: 8549852cb9aaf40dda93400121bc7612, type: 3}
-  - patternId: pattern_double_line
-    sprite: {fileID: 21300000, guid: e6ac36206bec64cfc85541cbd343828e, type: 3}
-    softSprite: {fileID: 21300000, guid: 7197eedfb3ee24481858d40c61aa04fb, type: 3}
-  - patternId: pattern_star
-    sprite: {fileID: 21300000, guid: 52e2db3a724e7497a9e1371d5242c035, type: 3}
-    softSprite: {fileID: 21300000, guid: 27c23b0063ebd4d72a198f2ebf0a239b, type: 3}
-  lipstickMask: {fileID: 21300000, guid: d678aaa1f9e0f46e3b30feff1ba5b7f4, type: 3}
+  themes:
+  - id: lipstick
+    items:
+    - patternId: pattern_heart
+      sprite: {fileID: 21300000, guid: 2ded6d5db3470491382339406db9a6b0, type: 3}
+      softSprite: {fileID: 21300000, guid: 327ab040bb147483f8846cd223384a5a, type: 3}
+    - patternId: pattern_bar
+      sprite: {fileID: 21300000, guid: b147a6d75b39a4dd7815d1eaa2ab5d52, type: 3}
+      softSprite: {fileID: 21300000, guid: 384899274f0c64d9a9d9da35ed3086a8, type: 3}
+    - patternId: pattern_dot
+      sprite: {fileID: 21300000, guid: 4ec4c1a9b15cb47dc9a993955b60f5cb, type: 3}
+      softSprite: {fileID: 21300000, guid: b2d05fe21e5774c52b6f5e4b4a723462, type: 3}
+    - patternId: pattern_triangle
+      sprite: {fileID: 21300000, guid: d833812b5591c43198257a0403c9a3f5, type: 3}
+      softSprite: {fileID: 21300000, guid: 873416b5a82f64974b62a9aef8b621c6, type: 3}
+    - patternId: pattern_diamond
+      sprite: {fileID: 21300000, guid: dcd21eb7daf134466b22dd46f1e689bc, type: 3}
+      softSprite: {fileID: 21300000, guid: 0c1aedc5c1fda45e18a35618783811f7, type: 3}
+    - patternId: pattern_square
+      sprite: {fileID: 21300000, guid: a9c70f567a93c4ef2a20520f13df5852, type: 3}
+      softSprite: {fileID: 21300000, guid: 8549852cb9aaf40dda93400121bc7612, type: 3}
+    - patternId: pattern_double_line
+      sprite: {fileID: 21300000, guid: e6ac36206bec64cfc85541cbd343828e, type: 3}
+      softSprite: {fileID: 21300000, guid: 7197eedfb3ee24481858d40c61aa04fb, type: 3}
+    - patternId: pattern_star
+      sprite: {fileID: 21300000, guid: 52e2db3a724e7497a9e1371d5242c035, type: 3}
+      softSprite: {fileID: 21300000, guid: 27c23b0063ebd4d72a198f2ebf0a239b, type: 3}
+    mask: {fileID: 21300000, guid: d678aaa1f9e0f46e3b30feff1ba5b7f4, type: 3}
+    pickup: {fileID: 8300000, guid: e20391e56ced64570b3d4618f411c136, type: 3}
+    land: {fileID: 8300000, guid: 1160964ada6744c9ab4bd55a228c581a, type: 3}
+    boxComplete: {fileID: 8300000, guid: 91eb5e24279e2436d89bec812d010aa3, type: 3}
+  - id: eyeshadow
+    items:
+    - patternId: pattern_heart
+      sprite: {fileID: 21300000, guid: e3d6bf529a3924c8d9065ababd42955a, type: 3}
+      softSprite: {fileID: 21300000, guid: a64fee6637aee4de386736c4d106deb3, type: 3}
+    - patternId: pattern_bar
+      sprite: {fileID: 21300000, guid: eea8c979fd04c4ff88c99adc16c9424a, type: 3}
+      softSprite: {fileID: 21300000, guid: a6acfb47d437c44d293dcebfdd388d5d, type: 3}
+    - patternId: pattern_dot
+      sprite: {fileID: 21300000, guid: 09f6e7d95982d4d438edcb01b573754e, type: 3}
+      softSprite: {fileID: 21300000, guid: e07bda1fc33574219ba24fb41aeccc38, type: 3}
+    - patternId: pattern_triangle
+      sprite: {fileID: 21300000, guid: c18c594bd03e5472ab49e6c9be2cb827, type: 3}
+      softSprite: {fileID: 21300000, guid: 303a929604cd5497a8c004d7e7a2018e, type: 3}
+    - patternId: pattern_diamond
+      sprite: {fileID: 21300000, guid: cbb0b269337bd481eae926ed5d0097d2, type: 3}
+      softSprite: {fileID: 21300000, guid: bfc3c3aea3b954abe84300a175f53585, type: 3}
+    - patternId: pattern_square
+      sprite: {fileID: 21300000, guid: 9b0069c36aba64173854c5f755bbf01e, type: 3}
+      softSprite: {fileID: 21300000, guid: a82bf1ddc218b4efca520055f4358fbb, type: 3}
+    - patternId: pattern_double_line
+      sprite: {fileID: 21300000, guid: 2c036cea155834ebbac60cb95c647a1b, type: 3}
+      softSprite: {fileID: 21300000, guid: 0516130dab1954dd795f3c1e53dda9b0, type: 3}
+    - patternId: pattern_star
+      sprite: {fileID: 21300000, guid: 867a54c1be4574fbf9abbe79b029d47b, type: 3}
+      softSprite: {fileID: 21300000, guid: 97dd25e27da8944b480a8362c125cc65, type: 3}
+    mask: {fileID: 21300000, guid: bc15d82eea2394e98bddfbb39680a6bb, type: 3}
+    pickup: {fileID: 8300000, guid: 4903b26b942f1484abb7c388a5615478, type: 3}
+    land: {fileID: 8300000, guid: 7f2fa135206924c5182e97bf6f0b7839, type: 3}
+    boxComplete: {fileID: 8300000, guid: f93dd9034af4d43369891b4374aeff7d, type: 3}
+  - id: foundation
+    items:
+    - patternId: pattern_heart
+      sprite: {fileID: 21300000, guid: 1f0f3e0b9fc1a4b25889bbb1153a8d5a, type: 3}
+      softSprite: {fileID: 21300000, guid: 44e307c91e41d41c2a9ab52e39e7cd7d, type: 3}
+    - patternId: pattern_bar
+      sprite: {fileID: 21300000, guid: e5560bff5ffbb4d3ea1861d4af572305, type: 3}
+      softSprite: {fileID: 21300000, guid: bf2c515b8cea04a04b2e2d9a8b56749d, type: 3}
+    - patternId: pattern_dot
+      sprite: {fileID: 21300000, guid: c3b9f69c08e9f4ff6b6b0a202f19e76d, type: 3}
+      softSprite: {fileID: 21300000, guid: b28f73f08a7c6456fb888b3ed4cd00a4, type: 3}
+    - patternId: pattern_triangle
+      sprite: {fileID: 21300000, guid: ed42bacf3ce1b4e8ba80694eb58438ca, type: 3}
+      softSprite: {fileID: 21300000, guid: 94af82a43970144f79e15361101b89b1, type: 3}
+    - patternId: pattern_diamond
+      sprite: {fileID: 21300000, guid: 9afda5c6d9e6d46b68489509149390e7, type: 3}
+      softSprite: {fileID: 21300000, guid: 7219de17d4cd84fe3a7cffcd55a6aa6c, type: 3}
+    - patternId: pattern_square
+      sprite: {fileID: 21300000, guid: 1fb8b45943e4243628addae5f77abd83, type: 3}
+      softSprite: {fileID: 21300000, guid: ae3f956afa3054d16a2b577ca5c7b5b6, type: 3}
+    - patternId: pattern_double_line
+      sprite: {fileID: 21300000, guid: 067416f7ba7f04bb2ba31f060ae4783c, type: 3}
+      softSprite: {fileID: 21300000, guid: 017d55d4ba4bf421ba3dfa8da4eabba7, type: 3}
+    - patternId: pattern_star
+      sprite: {fileID: 21300000, guid: b7805d8f73bfc4d969a21660a978aabc, type: 3}
+      softSprite: {fileID: 21300000, guid: 977a57d65fad342fdbface1bdc2ef235, type: 3}
+    mask: {fileID: 21300000, guid: f54e56071996a4271828d851d81f37ca, type: 3}
+    pickup: {fileID: 8300000, guid: 3e97859a3684d45829b33d391893d41f, type: 3}
+    land: {fileID: 8300000, guid: eac8524beb3994d1ba0b02349b91118b, type: 3}
+    boxComplete: {fileID: 8300000, guid: 6dd87fd58f6ea46b39873120cc8ed797, type: 3}
+  collectorLipstick:
+    patternId: pattern_heart
+    sprite: {fileID: 21300000, guid: de64c20e19d9d411aa206c7311e03162, type: 3}
+    softSprite: {fileID: 21300000, guid: d0bcb6600684149f68b313405a61b6da, type: 3}
+  cosmetics:
+  - id: box_classic
+    sprite: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
+    frontSprite: {fileID: 21300000, guid: 6b0c5bebd005b4ca39c53b0ac737cc19, type: 3}
+    thumb: {fileID: 21300000, guid: 72723f3b78aab41e288e16f40e88b145, type: 3}
+  - id: box_clear
+    sprite: {fileID: 21300000, guid: 63f2c946b46834d43a974c422ee3a041, type: 3}
+    frontSprite: {fileID: 21300000, guid: d7965e723964647b990951231aedbd3c, type: 3}
+    thumb: {fileID: 21300000, guid: 768331e82b7ad4fe3a30a890e2912f73, type: 3}
+  - id: box_champagne
+    sprite: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
+    frontSprite: {fileID: 21300000, guid: 7b2a18fbba3504d01ab352db54406968, type: 3}
+    thumb: {fileID: 21300000, guid: afa7109d572c543e9aec8ecceb8a13da, type: 3}
+  - id: box_rose_gold
+    sprite: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
+    frontSprite: {fileID: 21300000, guid: 4bae2a94aeb4e4e498d2804bf54d0834, type: 3}
+    thumb: {fileID: 21300000, guid: 21ea99f71f6404a86a96d731a2d1858e, type: 3}
+  - id: table_classic
+    sprite: {fileID: 21300000, guid: c441738ead57f490b8a30c59b293c8e4, type: 3}
+    frontSprite: {fileID: 0}
+    thumb: {fileID: 0}
+  - id: table_marble
+    sprite: {fileID: 21300000, guid: 45d7fba71f1384945954f3b7dc6c247e, type: 3}
+    frontSprite: {fileID: 0}
+    thumb: {fileID: 21300000, guid: b70c48d781af348f7916bbe4fffc7be0, type: 3}
+  - id: tray_none
+    sprite: {fileID: 0}
+    frontSprite: {fileID: 0}
+    thumb: {fileID: 0}
+  - id: tray_velvet
+    sprite: {fileID: 21300000, guid: c3e6d775ac2984f2e8bab89632285efe, type: 3}
+    frontSprite: {fileID: 0}
+    thumb: {fileID: 21300000, guid: 8c33d1eb25f00477f851fd8213844dcb, type: 3}
+  milestones:
+  - levelId: 3
+    sprite: {fileID: 21300000, guid: f9aeb8db78d784f2cbb960395e1e5a84, type: 3}
+    shape: {fileID: 21300000, guid: 2f7d3519288904eea87991ea7672e0c3, type: 3}
+    sound: {fileID: 8300000, guid: 1160964ada6744c9ab4bd55a228c581a, type: 3}
+  - levelId: 5
+    sprite: {fileID: 21300000, guid: 4f7282b46dfd54dd192312c3ffe6bade, type: 3}
+    shape: {fileID: 21300000, guid: 3fe999f7cd4774f5c816ba4f22880684, type: 3}
+    sound: {fileID: 8300000, guid: 714fb14096594426b9574f5d1ec673cc, type: 3}
+  - levelId: 10
+    sprite: {fileID: 21300000, guid: 5e64c6979d0694f6484dfb2ee2d3803b, type: 3}
+    shape: {fileID: 21300000, guid: b2205972e1ba448d3905e48b1738632b, type: 3}
+    sound: {fileID: 8300000, guid: 7f2fa135206924c5182e97bf6f0b7839, type: 3}
+  - levelId: 20
+    sprite: {fileID: 21300000, guid: 69971c8359d41439ab8410e1a597e3af, type: 3}
+    shape: {fileID: 21300000, guid: fb36eed2fa1d04ffdbca3388ab7578e6, type: 3}
+    sound: {fileID: 8300000, guid: eac8524beb3994d1ba0b02349b91118b, type: 3}
   lipstickHidden: {fileID: 21300000, guid: e5c5773d6f9b2478f98e6936704fe55c, type: 3}
   itemShadow: {fileID: 21300000, guid: 3357f9040b78e4174a0c95745fdc50f0, type: 3}
-  boxBack: {fileID: 21300000, guid: cd1f1417ddccd496d85aca39d3dc607d, type: 3}
-  boxFront: {fileID: 21300000, guid: 6b0c5bebd005b4ca39c53b0ac737cc19, type: 3}
   boxRing: {fileID: 21300000, guid: 55e312614908a461a9e0950d00d3b970, type: 3}
   boxGlow: {fileID: 21300000, guid: e967af29ae9e64945920346f774da603, type: 3}
   sweep: {fileID: 21300000, guid: 2cca69c1caeaa4cfc86dcf98c9c405f6, type: 3}
   sparkle: {fileID: 21300000, guid: 2e5c0d0d735154133903214212ba6893, type: 3}
+  halo: {fileID: 21300000, guid: 7c794f31f680b40118d2603752745783, type: 3}
   rounded: {fileID: 21300000, guid: 4d087a10f7a8847679ffb52609b5b444, type: 3}
   roundedRing: {fileID: 21300000, guid: 18dfb04e6d37540528e1a144fb01dc54, type: 3}
   softShadow: {fileID: 21300000, guid: f1a39b454305a4be7a7462cc48a547ab, type: 3}
@@ -57,6 +175,7 @@ MonoBehaviour:
   iconLock: {fileID: 21300000, guid: 1985a36c72ebd488497634a2bae4c95a, type: 3}
   iconCheck: {fileID: 21300000, guid: 22de6dcc73d4e4dc2a4c1da6df81f62c, type: 3}
   iconGift: {fileID: 21300000, guid: 472fca0d9b59b49329a2df77ca1e0651, type: 3}
+  iconVanity: {fileID: 21300000, guid: 14da6d2b73a92475995eaa26723f568f, type: 3}
   iconCoin: {fileID: 21300000, guid: c9da2d6df1edd4548b943659f9bf5c7b, type: 3}
   guides:
   - {fileID: 21300000, guid: e9f5fd3fe75784806b4ce99226ae6952, type: 3}
@@ -65,9 +184,6 @@ MonoBehaviour:
   displayFont: {fileID: 12800000, guid: 6714642879f9f40fa860b329af50f39c, type: 3}
   bodyFont: {fileID: 12800000, guid: cc6e60079e62f4230860268c58637683, type: 3}
   titleFont: {fileID: 12800000, guid: 616e22ad41c1943b2a7b2c1438cd4ad0, type: 3}
-  pickup: {fileID: 8300000, guid: e20391e56ced64570b3d4618f411c136, type: 3}
-  land: {fileID: 8300000, guid: 1160964ada6744c9ab4bd55a228c581a, type: 3}
-  boxComplete: {fileID: 8300000, guid: 91eb5e24279e2436d89bec812d010aa3, type: 3}
   reject: {fileID: 8300000, guid: 17f3c6ad63966498e9a7a2c6db1db369, type: 3}
   levelComplete: {fileID: 8300000, guid: a5f20ca2a94b848a489d43084af1f2fc, type: 3}
   click: {fileID: 8300000, guid: 94c34bed40d2e42df886c905825a0c93, type: 3}
