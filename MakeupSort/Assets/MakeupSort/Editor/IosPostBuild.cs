@@ -7,7 +7,7 @@ using UnityEditor.iOS.Xcode;
 
 namespace MakeupSort.Editor
 {
-    /// <summary>导出 Xcode 工程后加上 iCloud 键值存储能力，并声明应用支持的语言。</summary>
+    /// <summary>导出 Xcode 工程后加上 iCloud 键值存储和 App 内购买能力，并声明应用支持的语言。</summary>
     static class IosPostBuild
     {
         const string EntitlementsFile = "MakeupSort.entitlements";
@@ -26,6 +26,7 @@ namespace MakeupSort.Editor
             var capabilities = new ProjectCapabilityManager(projectPath, EntitlementsFile, null, project.GetUnityMainTargetGuid());
             capabilities.AddiCloud(enableKeyValueStorage: true, enableiCloudDocument: false, enablecloudKit: false,
                 addDefaultContainers: false, customContainers: null);
+            capabilities.AddInAppPurchase();
             capabilities.WriteToFile();
 
             // 有了这一项，iPhone「设置」里才会出现本应用的语言选项。只列可以给玩家看的语言。

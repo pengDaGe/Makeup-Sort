@@ -3,6 +3,7 @@
     "rootNamespace": "MakeupSort.Runtime",
     "references": [
         "MakeupSort.Core",
+        "Unity.Purchasing",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

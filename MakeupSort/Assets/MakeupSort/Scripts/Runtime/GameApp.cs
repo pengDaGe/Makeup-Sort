@@ -25,10 +25,15 @@ namespace MakeupSort.Runtime
         readonly Stack<Page> pages = new Stack<Page>();
 
         ICloudChannel cloud;
+        UiContext ui;
 
         public PlayerSave Save { get; private set; }
 
         public PlaySettings Settings => Save.Settings;
+
+        public Analytics Analytics { get; private set; }
+
+        public CoinShop Shop { get; private set; }
 
         public GameFeedback Feedback { get; private set; }
 
@@ -47,12 +52,19 @@ namespace MakeupSort.Runtime
 
         public VanityPage Vanity { get; private set; }
 
+        public ShopPage ShopPage { get; private set; }
+
+        public Toast Toast { get; private set; }
+
         void Awake()
         {
             cloud = AppEnvironment.Cloud ?? CreateCloud();
-            Save = AppEnvironment.OpenSave(catalog.LoadEconomy(), cloud);
+            Analytics = new Analytics(AppEnvironment.Analytics ?? (Debug.isDebugBuild ? Analytics.WriteToLog : null));
+            Save = AppEnvironment.OpenSave(catalog.LoadEconomy(), cloud, Analytics.TrackIncome);
+            Shop = new CoinShop(Save, AppEnvironment.CreateStore?.Invoke() ?? new UnityCoinStore(), Analytics);
+            Shop.Finished += ShowPurchaseNotice;
             Feedback = GameFeedback.Create(transform, skin, Settings);
-            var ui = new UiContext
+            ui = new UiContext
             {
                 Skin = skin,
                 Settings = Settings,
@@ -65,6 +77,8 @@ namespace MakeupSort.Runtime
             SettingsPage = SettingsPage.Create(transform, ui, this);
             Guide = GuidePage.Create(transform, ui, this);
             Vanity = VanityPage.Create(transform, ui, this);
+            ShopPage = ShopPage.Create(transform, ui, this);
+            Toast = Toast.Create(transform, ui);
             Push(Launch);
         }
 
@@ -77,7 +91,12 @@ namespace MakeupSort.Runtime
             yield return new WaitForSeconds(LaunchSeconds);
             pages.Pop().Close();
             Push(Home);
+
+            // 首页不等商店。连上后会补发上次没到账的金币。
+            Shop.Connect();
         }
+
+        void OnDestroy() => Shop.Dispose();
 
         void Update()
         {
@@ -92,6 +111,7 @@ namespace MakeupSort.Runtime
             if (!paused)
             {
                 SyncSave();
+                Shop.Refresh();
             }
         }
 
@@ -126,6 +146,33 @@ namespace MakeupSort.Runtime
         internal void OpenVanity() => Push(Vanity);
 
         internal void OpenGuide() => Push(Guide);
+
+        /// <summary>打开商店，关闭后回到来源页。</summary>
+        /// <param name="source">从哪里打开的，写进分析事件。</param>
+        internal void OpenShop(string source)
+        {
+            Analytics.Track(AnalyticsEvents.ShopImpression, ("source", source));
+            Shop.Refresh();
+            Push(ShopPage);
+        }
+
+        /// <summary>购买可能在离开商店之后才有结果，所以提示不归某一页管。</summary>
+        void ShowPurchaseNotice(PurchaseNotice notice, long coins)
+        {
+            Toast.Show(ui.Strings.Get(notice switch
+            {
+                PurchaseNotice.Added => "shop.added",
+                PurchaseNotice.Arrived => "shop.arrived",
+                PurchaseNotice.Pending => "shop.pending",
+                PurchaseNotice.Delayed => "shop.delayed",
+                _ => "shop.failed"
+            }, coins));
+            if (notice == PurchaseNotice.Added || notice == PurchaseNotice.Arrived)
+            {
+                Feedback.CoinsArrive();
+                Current.OnSaveChanged();
+            }
+        }
 
         internal void Back()
         {

@@ -405,7 +405,10 @@ namespace MakeupSort.Runtime.Tests
                 var boxes = page.Session.Board.BoxCount;
                 Tap(page.Result.Button);
                 yield return null;
-                Assert.That(page.Result.Subtitle, Is.EqualTo("Not enough coins."));
+                Assert.That(BootScene.App.Current, Is.EqualTo(BootScene.App.ShopPage));
+                BootScene.App.Back();
+                yield return BootScene.WaitForPage();
+                Assert.That(page.Result.IsVisible, Is.True, "从商店回来仍停在失败页。");
                 Assert.That(save.Balance, Is.EqualTo(balance));
                 Assert.That(page.Session.Board.BoxCount, Is.EqualTo(boxes));
                 yield break;

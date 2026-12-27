@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MakeupSort.Runtime
 {
-    /// <summary>应用以外的依赖：存档目录、备份来源和系统语言。测试在载入场景之前替换。</summary>
+    /// <summary>应用以外的依赖：存档目录、备份来源、商店、分析和系统语言。测试在载入场景之前替换。</summary>
     static class AppEnvironment
     {
         const string SaveFileName = "save.json";
@@ -17,16 +17,22 @@ namespace MakeupSort.Runtime
         /// <summary>为空时用 iCloud。编辑器里没有 iCloud，等同于未登录。</summary>
         public static ICloudChannel Cloud { get; set; }
 
+        /// <summary>为空时用平台商店。每次启动应用取一个新的。</summary>
+        public static Func<ICoinStore> CreateStore { get; set; }
+
+        /// <summary>为空时在调试包里写日志，正式包不记。</summary>
+        public static AnalyticsSink Analytics { get; set; }
+
         /// <summary>为空时用系统语言。</summary>
         public static string Language { get; set; }
 
         public static string PreferredLanguage => Language ?? GetSystemLanguage();
 
-        public static PlayerSave OpenSave(EconomyConfig economy, ICloudChannel cloud)
+        public static PlayerSave OpenSave(EconomyConfig economy, ICloudChannel cloud, Action<string, long> earned)
         {
             var folder = SaveFolder ?? Application.persistentDataPath;
             Directory.CreateDirectory(folder);
-            return new PlayerSave(new SaveFile(Path.Combine(folder, SaveFileName)), LoadInstallId(folder), economy, cloud, Debug.LogWarning);
+            return new PlayerSave(new SaveFile(Path.Combine(folder, SaveFileName)), LoadInstallId(folder), economy, cloud, Debug.LogWarning, earned);
         }
 
         /// <summary>

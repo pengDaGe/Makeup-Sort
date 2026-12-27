@@ -101,9 +101,13 @@ namespace MakeupSort.Runtime
             {
                 set(!get());
                 app.Save.SaveLocalState();
+                TrackToggle(textId, get());
                 refresh();
             });
         }
+
+        void TrackToggle(string textId, bool on) =>
+            app.Analytics.Track(AnalyticsEvents.SettingsToggle, ("setting", textId.Replace("settings.", "")), ("on", on));
 
         /// <summary>Default / Fast 两档，点这一行就在两档之间切换。</summary>
         void AddMoveSpeed(RectTransform group)
@@ -127,6 +131,7 @@ namespace MakeupSort.Runtime
             {
                 settings.fastMoveEnabled = !settings.fastMoveEnabled;
                 app.Save.SaveLocalState();
+                TrackToggle("settings.moveSpeed", settings.fastMoveEnabled);
                 refresh();
             });
 

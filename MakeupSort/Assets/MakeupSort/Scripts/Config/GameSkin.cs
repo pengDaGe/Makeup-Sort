@@ -88,9 +88,14 @@ namespace MakeupSort.Runtime
         public Sprite iconCheck;
         public Sprite iconGift;
         public Sprite iconVanity;
+        public Sprite iconShop;
+        public Sprite iconPlus;
 
         /// <summary>自带颜色，不要再染色。</summary>
         public Sprite iconCoin;
+
+        /// <summary>三档金币包的图，由少到多。</summary>
+        public Sprite[] coinPacks = Array.Empty<Sprite>();
 
         /// <summary>How to Play 三页插图，按页码排列。</summary>
         public Sprite[] guides = Array.Empty<Sprite>();
@@ -110,6 +115,7 @@ namespace MakeupSort.Runtime
         public AudioClip reveal;
         public AudioClip undo;
         public AudioClip addBox;
+        public AudioClip coins;
 
         public ItemTheme GetTheme(string id) => Find(themes, theme => theme.id == id, id);
 

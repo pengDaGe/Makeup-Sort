@@ -55,6 +55,7 @@ namespace MakeupSort.Core
         readonly EconomyConfig economy;
         readonly IBackupStore backup;
         readonly Action<string> log;
+        readonly Action<string, long> earned;
         PlayerRecord record = new PlayerRecord();
         string writtenText;
         string backedUpText;
@@ -62,7 +63,9 @@ namespace MakeupSort.Core
 
         /// <param name="installId">本次安装的编号。花费按它分开累计，备份也写在它名下。</param>
         /// <param name="log">诊断日志。存档和备份的问题都不打扰玩家。</param>
-        public PlayerSave(SaveFile file, string installId, EconomyConfig economy, IBackupStore backup, Action<string> log)
+        /// <param name="earned">本机新入账一笔收入后调用，给出编号和金额。从备份合并来的旧账不算。</param>
+        public PlayerSave(SaveFile file, string installId, EconomyConfig economy, IBackupStore backup, Action<string> log,
+            Action<string, long> earned = null)
         {
             this.file = file;
             this.installId = installId;
@@ -70,6 +73,7 @@ namespace MakeupSort.Core
             this.economy = economy;
             this.backup = backup;
             this.log = log;
+            this.earned = earned;
             Load();
             TryAddIncome(StartIncomeId, economy.Start);
             Sync();
@@ -141,6 +145,18 @@ namespace MakeupSort.Core
 
         /// <summary>入账。返回 true 表示这笔收入已在存档里，包括之前就入过账的情况。</summary>
         public bool TryAddIncome(string id, long amount) => Commit(next => Credit(next, id, amount));
+
+        /// <summary>
+        /// 金币包入账。返回 true 表示这笔交易已在存档里，可以向商店确认；false 是没存成，不能确认。
+        /// </summary>
+        /// <param name="credited">这一次实际加上的金币。同一笔重复下发时为 0。</param>
+        public bool TryAddPurchase(string transactionId, long coins, out long credited)
+        {
+            var added = 0L;
+            var saved = Commit(next => added = Credit(next, $"iap:{transactionId}", coins));
+            credited = saved ? added : 0;
+            return saved;
+        }
 
         /// <summary>扣金币。余额不足或写盘失败时返回 false，账目不变。</summary>
         public bool TrySpend(long amount)
@@ -386,9 +402,23 @@ namespace MakeupSort.Core
 
         bool Commit(Action<PlayerRecord> edit)
         {
+            var previous = record;
             var next = record.Clone();
             edit(next);
-            return Save(next);
+            if (!Save(next))
+            {
+                return false;
+            }
+
+            if (earned != null)
+            {
+                foreach (var entry in next.Income.Where(entry => !previous.Income.ContainsKey(entry.Key)))
+                {
+                    earned(entry.Key, entry.Value);
+                }
+            }
+
+            return true;
         }
 
         bool Save(PlayerRecord next)

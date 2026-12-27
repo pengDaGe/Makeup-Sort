@@ -17,6 +17,12 @@ namespace MakeupSort.Runtime.Tests
 
         public static FakeCloud Cloud { get; private set; }
 
+        /// <summary>每次启动换新的，没确认的交易会带过去，和真商店一样。</summary>
+        public static FakeCoinStore Store { get; private set; }
+
+        public static List<(string Name, IReadOnlyDictionary<string, object> Data)> Events { get; } =
+            new List<(string, IReadOnlyDictionary<string, object>)>();
+
         /// <summary>批处理模式默认是横屏，按钮会落到屏幕外，这里固定成竖屏像素尺寸。默认是 iPhone 17。</summary>
         public static IEnumerator OpenHome(int width = 1206, int height = 2622, string language = "en")
         {
@@ -26,6 +32,8 @@ namespace MakeupSort.Runtime.Tests
             }
 
             Cloud = new FakeCloud();
+            Store = null;
+            Events.Clear();
             AppEnvironment.Language = language;
             yield return Relaunch(width, height);
         }
@@ -35,6 +43,8 @@ namespace MakeupSort.Runtime.Tests
         {
             AppEnvironment.SaveFolder = SaveFolder;
             AppEnvironment.Cloud = Cloud;
+            AppEnvironment.CreateStore = () => Store = new FakeCoinStore(Store);
+            AppEnvironment.Analytics = (name, data) => Events.Add((name, data));
 #if UNITY_EDITOR
             UnityEditor.PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "iPhone");
 #endif
@@ -80,6 +90,88 @@ namespace MakeupSort.Runtime.Tests
             {
                 yield return null;
             }
+        }
+    }
+
+    /// <summary>由测试决定结果的商店。</summary>
+    sealed class FakeCoinStore : ICoinStore
+    {
+        readonly List<PaidOrder> unconfirmed = new List<PaidOrder>();
+        IReadOnlyList<string> ids;
+        ICoinStoreListener listener;
+
+        public FakeCoinStore(FakeCoinStore previous)
+        {
+            if (previous != null)
+            {
+                HasPrices = previous.HasPrices;
+                unconfirmed.AddRange(previous.unconfirmed);
+            }
+        }
+
+        public bool HasPrices { get; set; } = true;
+
+        /// <summary>为 true 时确认不会送达，相当于入账后马上闪退。</summary>
+        public bool LosesConfirm { get; set; }
+
+        /// <summary>玩家点了购买、还没给结果的商品。</summary>
+        public string Requested { get; private set; }
+
+        public int UnconfirmedCount => unconfirmed.Count;
+
+        public void Connect(IReadOnlyList<string> productIds, ICoinStoreListener storeListener)
+        {
+            ids = productIds;
+            listener = storeListener;
+            Refresh();
+            foreach (var order in unconfirmed.ToArray())
+            {
+                unconfirmed.Remove(order);
+                Pay(order.TransactionId, order.ProductId);
+            }
+        }
+
+        public void Refresh()
+        {
+            if (HasPrices)
+            {
+                listener.OnPrices(ids.ToDictionary(id => id, id => "$" + ids.ToList().IndexOf(id) + ".99"));
+            }
+            else
+            {
+                listener.OnPricesUnavailable("offline");
+            }
+        }
+
+        public void Buy(string productId) => Requested = productId;
+
+        public void Pay(string transactionId, string productId = null)
+        {
+            PaidOrder order = null;
+            order = new PaidOrder(productId ?? TakeRequested(), transactionId, () =>
+            {
+                if (!LosesConfirm)
+                {
+                    unconfirmed.Remove(order);
+                }
+            });
+            unconfirmed.Add(order);
+            listener.OnPaid(order);
+        }
+
+        public void Defer() => listener.OnDeferred(TakeRequested());
+
+        public void Fail(bool cancelled) => listener.OnFailed(TakeRequested(), cancelled, "test");
+
+        public void Dispose()
+        {
+        }
+
+        string TakeRequested()
+        {
+            var id = Requested;
+            Requested = null;
+            return id;
         }
     }
 

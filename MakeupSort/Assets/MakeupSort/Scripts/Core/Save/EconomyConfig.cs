@@ -20,6 +20,18 @@ namespace MakeupSort.Core
 
         /// <summary>要花金币买的外观，键为外观编号。</summary>
         public Dictionary<string, int> Cosmetics { get; set; }
+
+        /// <summary>金币包，按商店页的顺序。价格由商店返回，这里只有数量。</summary>
+        public CoinPack[] CoinPacks { get; set; }
+    }
+
+    [JsonObject(ItemRequired = Required.Always)]
+    public sealed class CoinPack
+    {
+        /// <summary>App Store Connect 里的商品 ID。</summary>
+        public string Id { get; set; }
+
+        public int Coins { get; set; }
     }
 
     [JsonObject(ItemRequired = Required.Always)]

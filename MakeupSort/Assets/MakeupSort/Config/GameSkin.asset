@@ -176,7 +176,13 @@ MonoBehaviour:
   iconCheck: {fileID: 21300000, guid: 22de6dcc73d4e4dc2a4c1da6df81f62c, type: 3}
   iconGift: {fileID: 21300000, guid: 472fca0d9b59b49329a2df77ca1e0651, type: 3}
   iconVanity: {fileID: 21300000, guid: 14da6d2b73a92475995eaa26723f568f, type: 3}
+  iconShop: {fileID: 21300000, guid: b2f24d3414b10471684778e78f30aaa0, type: 3}
+  iconPlus: {fileID: 21300000, guid: e79aee94833fa46cd94b16b45f01a8a7, type: 3}
   iconCoin: {fileID: 21300000, guid: c9da2d6df1edd4548b943659f9bf5c7b, type: 3}
+  coinPacks:
+  - {fileID: 21300000, guid: 136a0a60835dd4ffd8afebdbd0f73223, type: 3}
+  - {fileID: 21300000, guid: 87884d696f89b44d982b1b1368010017, type: 3}
+  - {fileID: 21300000, guid: de5bdf666b72940e9a16576656ef99f5, type: 3}
   guides:
   - {fileID: 21300000, guid: e9f5fd3fe75784806b4ce99226ae6952, type: 3}
   - {fileID: 21300000, guid: 8dce37ab718cb4009a217c1ce66ccf96, type: 3}
@@ -190,3 +196,4 @@ MonoBehaviour:
   reveal: {fileID: 8300000, guid: c1fe9880152344401b3da828f76775b3, type: 3}
   undo: {fileID: 8300000, guid: 2d5f50fe1b42042148019dc25726ab64, type: 3}
   addBox: {fileID: 8300000, guid: 02414451b2f5d4d2fa68f10eb2e81ebf, type: 3}
+  coins: {fileID: 8300000, guid: 084a2a8d12b544e4d913e2839b9b8d91, type: 3}

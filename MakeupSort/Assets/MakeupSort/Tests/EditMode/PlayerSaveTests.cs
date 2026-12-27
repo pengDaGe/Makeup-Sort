@@ -399,6 +399,59 @@ namespace MakeupSort.Core.Tests
             Assert.That(a.Sync(), Is.False);
         }
 
+        /// <summary>M21：同一笔交易只入账一次，重新打开存档后也一样。</summary>
+        [Test]
+        public void Purchase_IsCreditedOncePerTransaction()
+        {
+            var save = Open("a");
+            Assert.That(save.TryAddPurchase("t1", 500, out var credited), Is.True);
+            Assert.That(credited, Is.EqualTo(500));
+
+            save = Open("a");
+            Assert.That(save.TryAddPurchase("t1", 500, out credited), Is.True, "已经入账，可以确认。");
+            Assert.That(credited, Is.Zero);
+            Assert.That(save.TryAddPurchase("t2", 500, out credited), Is.True);
+            Assert.That(save.Balance, Is.EqualTo(1300));
+        }
+
+        [Test]
+        public void Purchase_ThatCannotBeSavedIsNotCredited()
+        {
+            var save = Open("a");
+            var path = SavePath("a");
+            File.Delete(path);
+            Directory.CreateDirectory(path);
+
+            Assert.That(save.TryAddPurchase("t1", 500, out var credited), Is.False);
+            Assert.That(credited, Is.Zero);
+            Assert.That(save.Balance, Is.EqualTo(300));
+
+            Directory.Delete(path);
+            Assert.That(save.TryAddPurchase("t1", 500, out credited), Is.True);
+            Assert.That(save.Balance, Is.EqualTo(800));
+        }
+
+        /// <summary>收入事件只报本机新赚的，从备份合并来的不报。</summary>
+        [Test]
+        public void Earned_ReportsNewLocalIncomeOnly()
+        {
+            var a = Open("a");
+            a.TryAddPurchase("t1", 500, out _);
+            a.RecordWin(1, LevelLibrary.LoadLevel(1).Difficulty);
+            a.Sync();
+
+            var earned = new List<string>();
+            var b = Open("b", earned: (id, _) => earned.Add(id));
+            b.Sync();
+            Assert.That(b.Balance, Is.EqualTo(a.Balance));
+            Assert.That(earned, Has.None.StartsWith("iap:").And.None.StartsWith("level:"));
+
+            earned.Clear();
+            b.TryAddPurchase("t2", 500, out _);
+            b.TryAddPurchase("t2", 500, out _);
+            Assert.That(earned, Is.EqualTo(new[] { "iap:t2" }));
+        }
+
         static PlayerRecord Record(System.Action<PlayerRecord> fill)
         {
             var record = new PlayerRecord();
@@ -408,10 +461,10 @@ namespace MakeupSort.Core.Tests
 
         string SavePath(string installId) => Path.Combine(folder, installId + ".json");
 
-        PlayerSave Open(string installId, FakeBackup backup = null)
+        PlayerSave Open(string installId, FakeBackup backup = null, Action<string, long> earned = null)
         {
             var economy = GameJson.Parse<EconomyConfig>(File.ReadAllText(EconomyPath));
-            var save = new PlayerSave(new SaveFile(SavePath(installId)), installId, economy, backup ?? cloud, logs.Add);
+            var save = new PlayerSave(new SaveFile(SavePath(installId)), installId, economy, backup ?? cloud, logs.Add, earned);
             stores[save] = backup ?? cloud;
             return save;
         }

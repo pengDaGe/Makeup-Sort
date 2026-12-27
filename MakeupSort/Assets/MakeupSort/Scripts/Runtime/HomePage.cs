@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace MakeupSort.Runtime
 {
-    /// <summary>首页：余额、继续游戏、30 关列表、梳妆台和设置。</summary>
+    /// <summary>首页：余额、继续游戏、30 关列表、梳妆台、商店和设置。</summary>
     public sealed class HomePage : Page
     {
         const float ContentWidth = 358f;
@@ -28,6 +28,8 @@ namespace MakeupSort.Runtime
         public PressButton SettingsButton { get; private set; }
 
         public PressButton VanityButton { get; private set; }
+
+        public PressButton ShopButton { get; private set; }
 
         /// <summary>下标 0 是第 1 关。</summary>
         public IReadOnlyList<PressButton> LevelButtons => cells.Select(cell => cell.Button).ToArray();
@@ -58,11 +60,13 @@ namespace MakeupSort.Runtime
 
             page.BuildList(content, catalog);
 
-            page.Coins = CoinBadge.Create(page.transform, ui, new Vector2(0f, 1f), new Vector2(16f, -13f));
+            page.Coins = CoinBadge.Create(page.transform, ui, new Vector2(0f, 1f), new Vector2(16f, -13f), () => app.OpenShop("home"), true);
             page.SettingsButton = UiKit.AddIconButton(page.transform, "Settings", ui, ui.Skin.iconSettings, app.OpenSettings);
             UiKit.Place((RectTransform)page.SettingsButton.transform, Vector2.one, new Vector2(-16f, -8f), new Vector2(44f, 44f));
             page.VanityButton = UiKit.AddIconButton(page.transform, "Vanity", ui, ui.Skin.iconVanity, app.OpenVanity);
             UiKit.Place((RectTransform)page.VanityButton.transform, Vector2.one, new Vector2(-68f, -8f), new Vector2(44f, 44f));
+            page.ShopButton = UiKit.AddIconButton(page.transform, "Shop", ui, ui.Skin.iconShop, () => app.OpenShop("home"));
+            UiKit.Place((RectTransform)page.ShopButton.transform, Vector2.one, new Vector2(-120f, -8f), new Vector2(44f, 44f));
             return page;
         }
 

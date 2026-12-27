@@ -338,12 +338,11 @@
 
 从上到下建议为：
 
-1. 顶栏：左侧金币余额，右侧设置图标；
+1. 顶栏：左侧金币余额，带加号，点击打开商店；右侧依次是商店、梳妆台和设置图标；
 2. 标题 “Makeup Sort: Beauty Puzzle”；
 3. 进度，例如 “Level 4 / 30”；
 4. 主按钮 “Continue”；
-5. 30 关列表；
-6. 底部两个入口：“Vanity” 和 “Shop”。
+5. 30 关列表。
 
 关卡列表规格：
 
@@ -512,7 +511,7 @@ How to Play 是说明页，不替代前 3 关的实操教学。第一版只从�
 从上到下：
 
 1. 顶栏：左侧返回，中间标题 “Coins”，右侧当前余额；
-2. 三档金币包，竖向排列：500、1,500、3,500。每档包括金币图案、数量和本地价格按钮；
+2. 三档金币包，竖向排列：500、1,800、3,500。每档包括金币图案、数量和本地价格按钮；
 3. 说明文字：`Coins are used up as you play and can't be restored as a purchase. With iCloud on, they're backed up to your iCloud account. Without it, deleting the app removes them.`
 
 画面要求：
@@ -530,7 +529,10 @@ How to Play 是说明页，不替代前 3 关的实操教学。第一版只从�
 | 取消 | 不提示，留在商店页 |
 | 待批准 | Waiting for approval. Coins will arrive once it's approved. |
 | 失败 | Purchase failed. Please try again. |
-| 启动时补发 | Your 500 coins have arrived.（按实际数量） |
+| 启动时补发、批准后到账 | Your 500 coins have arrived.（按实际数量） |
+| 已付款但没存成 | Payment received. Your 500 coins will arrive soon.（按实际数量） |
+
+结果提示显示在顶栏下方，几秒后消失，不挡操作。玩家离开商店后才有结果时，在当前页面显示。
 
 这些文案是**建议值，试玩后可调整**。购买成功后，余额数字滚动到新数值，再由玩家自己返回。
 

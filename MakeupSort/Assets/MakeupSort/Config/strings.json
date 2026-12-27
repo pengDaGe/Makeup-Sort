@@ -91,10 +91,6 @@
     "en": "-{0:N0}",
     "zh-Hans": "-{0:N0}"
   },
-  "tool.broke": {
-    "en": "Not enough coins.",
-    "zh-Hans": "金币不够。"
-  },
   "result.addBox": {
     "en": "Add a Box",
     "zh-Hans": "加一只空盒"
@@ -326,5 +322,45 @@
   "unlock.20.body": {
     "en": "Sort it in this level.",
     "zh-Hans": "这一关就来整理它。"
+  },
+  "common.saveFailed": {
+    "en": "Couldn't save. Please try again.",
+    "zh-Hans": "没有保存成功，请再试一次。"
+  },
+  "shop.title": {
+    "en": "Coins",
+    "zh-Hans": "金币"
+  },
+  "shop.unit": {
+    "en": "coins",
+    "zh-Hans": "金币"
+  },
+  "shop.unavailable": {
+    "en": "Shop isn't available right now.",
+    "zh-Hans": "商店暂时打不开。"
+  },
+  "shop.note": {
+    "en": "Coins are used up as you play and can't be restored as a purchase. With iCloud on, they're backed up to your iCloud account. Without it, deleting the app removes them.",
+    "zh-Hans": "金币用完即止，不能作为已购项目恢复。\n开启 iCloud 时，金币会备份到你的 iCloud 账户；\n没有开启时，删除应用会丢失金币。"
+  },
+  "shop.added": {
+    "en": "{0:N0} coins added.",
+    "zh-Hans": "已到账 {0:N0} 金币。"
+  },
+  "shop.arrived": {
+    "en": "Your {0:N0} coins have arrived.",
+    "zh-Hans": "你购买的 {0:N0} 金币已到账。"
+  },
+  "shop.pending": {
+    "en": "Waiting for approval. Coins will arrive once it's approved.",
+    "zh-Hans": "正在等待批准，批准后金币会到账。"
+  },
+  "shop.failed": {
+    "en": "Purchase failed. Please try again.",
+    "zh-Hans": "购买失败，请再试一次。"
+  },
+  "shop.delayed": {
+    "en": "Payment received. Your {0:N0} coins will arrive soon.",
+    "zh-Hans": "已收到付款，{0:N0} 金币稍后到账。"
   }
 }

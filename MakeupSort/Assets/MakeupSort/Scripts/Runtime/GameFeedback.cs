@@ -16,6 +16,9 @@ namespace MakeupSort.Runtime
         Undo,
         AddBox,
 
+        /// <summary>买到的金币到账。</summary>
+        Coins,
+
         /// <summary>梳妆台和解锁弹层里点物品。</summary>
         Showcase
     }
@@ -89,6 +92,12 @@ namespace MakeupSort.Runtime
 
         /// <summary>新空盒放到台面。</summary>
         internal void AddBox() => PlaySound(FeedbackCue.AddBox, skin.addBox);
+
+        internal void CoinsArrive()
+        {
+            PlaySound(FeedbackCue.Coins, skin.coins);
+            PlayHaptic(FeedbackCue.Coins, Haptics.Light);
+        }
 
         /// <summary>展示一件里程碑物品：它自己的声音加一次轻震动。</summary>
         internal void Showcase(AudioClip sound)

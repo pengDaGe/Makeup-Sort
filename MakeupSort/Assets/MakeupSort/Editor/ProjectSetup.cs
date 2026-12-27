@@ -270,7 +270,10 @@ namespace MakeupSort.Editor
             skin.iconCheck = LoadArt("icon_check");
             skin.iconGift = LoadArt("icon_gift");
             skin.iconVanity = LoadArt("icon_vanity");
+            skin.iconShop = LoadArt("icon_shop");
+            skin.iconPlus = LoadArt("icon_plus");
             skin.iconCoin = LoadArt("icon_coin");
+            skin.coinPacks = new[] { LoadArt("coins_1"), LoadArt("coins_2"), LoadArt("coins_3") };
             skin.guides = new[] { LoadArt("guide_1"), LoadArt("guide_2"), LoadArt("guide_3") };
             skin.displayFont = LoadRequired<Font>($"{FontFolder}/PlayfairDisplay-SemiBold.ttf");
             skin.bodyFont = LoadRequired<Font>($"{FontFolder}/Montserrat-Medium.ttf");
@@ -281,6 +284,7 @@ namespace MakeupSort.Editor
             skin.reveal = LoadAudio("reveal");
             skin.undo = LoadAudio("undo");
             skin.addBox = LoadAudio("add_box");
+            skin.coins = LoadAudio("coins");
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssetIfDirty(skin);
             return skin;

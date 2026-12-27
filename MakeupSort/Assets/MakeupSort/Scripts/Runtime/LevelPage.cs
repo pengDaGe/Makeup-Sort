@@ -110,7 +110,7 @@ namespace MakeupSort.Runtime
             return page;
         }
 
-        /// <summary>从设置页返回：盘面照旧，被打断的动画直接到结果。</summary>
+        /// <summary>从设置页或商店返回：盘面照旧，被打断的动画直接到结果。</summary>
         protected override void OnOpen()
         {
             if (Session == null)
@@ -155,8 +155,15 @@ namespace MakeupSort.Runtime
             CancelMotion();
         }
 
-        /// <summary>从随包 JSON 载入一关，并中断正在播放的表现。重开也走这里，因此总是同一盘。</summary>
+        /// <summary>开始一关。</summary>
         public void LoadLevel(int levelId)
+        {
+            app.Analytics.Track(AnalyticsEvents.LevelStart, ("level", levelId));
+            Load(levelId);
+        }
+
+        /// <summary>从随包 JSON 载入一关，并中断正在播放的表现。重开也走这里，因此总是同一盘。</summary>
+        void Load(int levelId)
         {
             Level = catalog.LoadLevel(levelId);
             Session = RestoreMatch(levelId) ?? new MatchSession(Level.CreateBoard());
@@ -269,7 +276,8 @@ namespace MakeupSort.Runtime
 
             HideConfirm();
             app.Save.ClearActiveMatch();
-            LoadLevel(Level.LevelId);
+            app.Analytics.Track(AnalyticsEvents.LevelRetry, ("level", Level.LevelId));
+            Load(Level.LevelId);
         }
 
         /// <summary>点到盒子以外的空白处。</summary>
@@ -316,6 +324,11 @@ namespace MakeupSort.Runtime
                     {
                         // 先记进度再播表现，中途离开也算通关。
                         reward = app.Save.RecordWin(Level.LevelId, Level.Difficulty);
+                        app.Analytics.Track(AnalyticsEvents.LevelComplete, ("level", Level.LevelId), ("moves", Session.History.Count));
+                    }
+                    else if (tap.Outcome == BoardOutcome.Lost)
+                    {
+                        app.Analytics.Track(AnalyticsEvents.LevelFail, ("level", Level.LevelId), ("moves", Session.History.Count));
                     }
 
                     // 与结算同时落盘，动画途中离开也不丢这一步。通关时盘面已随进度一起清掉。
@@ -549,7 +562,7 @@ namespace MakeupSort.Runtime
             UiKit.Place((RectTransform)SettingsButton.transform, topRight, new Vector2(-16f, -8f), iconSize);
             RetryButton = UiKit.AddIconButton(transform, "Retry", ui, skin.iconRestart, Retry);
             UiKit.Place((RectTransform)RetryButton.transform, topRight, new Vector2(-68f, -8f), iconSize);
-            Coins = CoinBadge.Create(transform, ui, topRight, new Vector2(-120f, -13f));
+            Coins = CoinBadge.Create(transform, ui, topRight, new Vector2(-120f, -13f), () => app.OpenShop("level"));
 
             hintText = UiKit.AddText(transform, "Hint", skin.bodyFont, 15, UiColors.TextPrimary);
             UiKit.Place(hintText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(358f, 44f));
@@ -851,14 +864,20 @@ namespace MakeupSort.Runtime
             var price = app.Save.GetToolPrice(toolId, extraBoxes);
             if (price > app.Save.Balance)
             {
-                ShowNotice(ui.Strings.Get("tool.broke"));
+                app.OpenShop(toolId);
                 return false;
             }
 
             if (!app.Save.TryUseTool(toolId, extraBoxes, capture()))
             {
-                ShowNotice(ui.Strings.Get("tool.broke"));
+                ShowNotice(ui.Strings.Get("common.saveFailed"));
                 return false;
+            }
+
+            app.Analytics.Track(AnalyticsEvents.ToolUsed, ("tool", toolId), ("level", Level.LevelId), ("free", price == 0));
+            if (price > 0)
+            {
+                app.Analytics.Track(AnalyticsEvents.CoinsSpent, ("purpose", toolId), ("amount", price));
             }
 
             matchSaved = true;
@@ -977,7 +996,7 @@ namespace MakeupSort.Runtime
             var before = Session.ExtraBoxes;
             if (app.Save.GetToolPrice(ExtraBoxTool, before) > app.Save.Balance)
             {
-                ShowNotice(ui.Strings.Get("tool.broke"));
+                app.OpenShop(ExtraBoxTool);
                 return;
             }
 

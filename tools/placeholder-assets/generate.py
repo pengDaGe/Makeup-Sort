@@ -3,7 +3,7 @@
 
 物品和盒子的立体图来自 renders/，由 render_3d.py 用 Blender 渲染，梳妆台由 render_vanity.py、背景由 render_background.py 渲染；
 本脚本叠加图案和投影并缩到切图尺寸。
-口红的音效从 recordings/ 的原始录音裁剪而来，换录音后要核对 CUTS 里的取用范围。眼影盘、粉底液和刷具筒的声音暂由本脚本合成。
+口红的音效从 recordings/ 的原始录音裁剪而来，换录音后要核对 CUTS 里的取用范围。眼影盘、粉底液、刷具筒和金币的声音暂由本脚本合成。
 依赖 numpy 和 Pillow。改图案、投影或音效后重跑本脚本即可，改色值或造型要先重跑 render_3d.py：
     python3 tools/placeholder-assets/generate.py
 正式美术和音频入库后，用同名文件覆盖 Art/ 和 Audio/ 下的产物。
@@ -367,12 +367,23 @@ def draw_icons():
         np.abs(np.hypot(c.x - 12, c.y - 7.6) - 5.0) - 0.95,
         segment(c, 3.4, 14.6, 20.6, 14.6, 1.05), segment(c, 5.2, 14.6, 5.2, 21.2, 1.0), segment(c, 18.8, 14.6, 18.8, 21.2, 1.0),
         segment(c, 10.4, 17.8, 13.6, 17.8, 0.85)]))
+    # 商店：购物袋。加号：实心圆里镂空。
+    save("shop", lambda c: np.minimum(
+        np.maximum(round_rect(c, 4, 8, 20, 21.4, 2.8), 1.0 - np.abs(np.maximum(np.abs(np.hypot(c.x - 12, c.y - 11.4) - 3.4), 11.4 - c.y))),
+        np.maximum(np.abs(np.hypot(c.x - 12, c.y - 7.4) - 3.9) - 1.0, c.y - 8)))
+    save("plus", lambda c: np.maximum(np.hypot(c.x - 12, c.y - 12) - 11.4,
+                                      -np.minimum(segment(c, 6.8, 12, 17.2, 12, 1.35), segment(c, 12, 6.8, 12, 17.2, 1.35))))
     draw_coin()
+
+
+GOLD, GOLD_EDGE = (0xD4 / 255, 0xAF / 255, 0x77 / 255), (0x8C / 255, 0x5A / 255, 0x62 / 255)
+GOLD_LIGHT = (0.98, 0.91, 0.76)
+PACK_W, PACK_H = 124, 92
 
 
 def draw_coin():
     """Design.md 的 coin.gold：香槟金主体加深玫瑰描边，中间压一颗心。"""
-    gold, edge = (0xD4 / 255, 0xAF / 255, 0x77 / 255), (0x8C / 255, 0x5A / 255, 0x62 / 255)
+    gold, edge = GOLD, GOLD_EDGE
     c = Canvas(24, 24)
     radius = np.hypot(c.x - 12, c.y - 12)
     c.paint(edge, fill(radius - 11))
@@ -380,6 +391,75 @@ def draw_coin():
     c.paint((0.98, 0.91, 0.76), fill(np.abs(radius - 8) - 0.45) * 0.9)
     c.paint(edge, fill(pattern_distance(c, "pattern_heart", 12, 12.2, 4.6)))
     c.save("icon_coin")
+
+
+def coin_stack(c, cx, base, count, radius=15.0):
+    """斜俯视的一摞金币，光从左上来。base 是最下面一枚的底边。"""
+    tilt, thick = 0.42, 4.6
+    shadow = np.hypot((c.x - cx - 2) / (radius + 4), (c.y - base + radius * tilt) / (radius * tilt + 3.5))
+    c.paint(INK, np.clip(1.35 - shadow, 0, 0.35) * 0.55)
+    for i in range(count):
+        # 上下错开一点，不像一根柱子。
+        x = cx + (0.0, 1.1, -0.8, 0.5, -0.3)[i % 5]
+        y = base - radius * tilt - i * thick
+
+        def ellipse(r, dy=0.0):
+            return (np.hypot(c.x - x, (c.y - y - dy) / tilt) - r) * 0.7
+
+        side = np.minimum(np.minimum(ellipse(radius), ellipse(radius, -thick)),
+                          np.maximum(np.abs(c.x - x) - radius, np.maximum(y - thick - c.y, c.y - y)))
+        light = np.clip(0.95 - 0.5 * np.abs((c.x - x) / radius + 0.35), 0.35, 1)[..., None]
+        c.paint(GOLD_EDGE, fill(side - 0.5))
+        c.paint(np.array(GOLD) * (0.62 + 0.5 * light), fill(side + 0.35))
+        top = y - thick
+        face = (np.hypot(c.x - x, (c.y - top) / tilt) - radius) * 0.7
+        c.paint(np.array(GOLD) * 1.08, fill(face + 0.5))
+        c.paint(GOLD_LIGHT, fill(np.abs(face + 2.4) - 0.45) * 0.9)
+
+
+def coin_front(c, cx, cy, radius):
+    """正面朝外、靠在前面的一枚，和余额图标同款。"""
+    distance = np.hypot(c.x - cx, c.y - cy)
+    c.paint(INK, np.clip(1.3 - np.hypot((c.x - cx - 1.5) / (radius + 2), (c.y - cy - radius) / 4.5), 0, 0.35) * 0.55)
+    c.paint(GOLD_EDGE, fill(distance - radius))
+    c.paint(np.array(GOLD) * np.clip(1.12 - 0.012 * (c.x - cx + c.y - cy), 0.8, 1.2)[..., None], fill(distance - radius * 0.88))
+    c.paint(GOLD_LIGHT, fill(np.abs(distance - radius * 0.74) - 0.55) * 0.9)
+    c.paint(GOLD_EDGE, fill(pattern_distance(c, "pattern_heart", cx, cy + 0.3, radius * 0.42)))
+
+
+def draw_coin_packs():
+    """商店三档：金币越来越多，后两档加上化妆盒。"""
+    def add_palette(c, left, top, width):
+        source = Image.open(ART / "vanity_eyeshadow.png")
+        source = source.crop(source.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()).convert("RGBa")
+        size = (round(width * SCALE), round(width * SCALE * source.height / source.width))
+        data = np.asarray(source.resize(size, Image.LANCZOS).convert("RGBA")) / 255
+        rgb, alpha = np.zeros(c.rgb.shape), np.zeros(c.a.shape)
+        x, y = round(left * SCALE), round(top * SCALE)
+        h, w = min(size[1], alpha.shape[0] - y), min(size[0], alpha.shape[1] - x)
+        rgb[y:y + h, x:x + w], alpha[y:y + h, x:x + w] = data[:h, :w, :3], data[:h, :w, 3]
+        c.paint(rgb, alpha)
+
+    c = Canvas(PACK_W, PACK_H)
+    coin_stack(c, 52, 74, 3, 18)
+    coin_front(c, 80, 62, 14)
+    c.save("coins_1")
+
+    c = Canvas(PACK_W, PACK_H)
+    add_palette(c, 28, 4, 70)
+    coin_stack(c, 30, 76, 5)
+    coin_stack(c, 95, 78, 3)
+    coin_front(c, 62, 70, 12.5)
+    c.save("coins_2")
+
+    c = Canvas(PACK_W, PACK_H)
+    add_palette(c, 25, 2, 74)
+    coin_stack(c, 24, 70, 8, 13)
+    coin_stack(c, 99, 70, 7, 13)
+    coin_stack(c, 41, 82, 5, 13)
+    coin_stack(c, 84, 84, 4, 13)
+    coin_front(c, 63, 74, 12.5)
+    c.save("coins_3")
 
 
 # ---------- 梳妆台。由 render_vanity.py 渲染 ----------
@@ -645,6 +725,13 @@ def make_theme_sounds():
         (0.055, [(700, 0.25, 0.02), (1290, 0.2, 0.016)], 0.04, 0.003, 3)]), 0.75, rate)
 
 
+def make_coins():
+    """金币到账：四枚小硬币依次落下，一声比一声亮。"""
+    hits = [(i * 0.055, [(f, 0.5, 0.05), (f * 1.52, 0.32, 0.035), (f * 2.41, 0.16, 0.02)], 0.05, 0.002, 1)
+            for i, f in enumerate((2050, 2300, 2580, 3070))]
+    save_wav("coins", modal(0.42, hits), 0.5, 48000)
+
+
 def make_click():
     """按钮点击：很轻、很短的一声「嗒」，比拿起声更高、更薄。"""
     rate = 48000
@@ -683,10 +770,12 @@ def main():
     draw_style_thumbs()
     draw_effects()
     draw_icons()
+    draw_coin_packs()
     draw_guides()
     draw_background()
     cut_recordings()
     make_theme_sounds()
+    make_coins()
     make_click()
     make_reveal()
     make_from_land()

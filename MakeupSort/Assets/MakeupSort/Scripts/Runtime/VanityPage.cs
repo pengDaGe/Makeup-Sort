@@ -52,6 +52,9 @@ namespace MakeupSort.Runtime
         Image actionCoin;
         Coroutine noticeTimer;
 
+        // 去商店之前选中的外观，回来后仍停在它上面。
+        Cosmetic resume;
+
         public PressButton BackButton { get; private set; }
 
         public CoinBadge Coins { get; private set; }
@@ -79,7 +82,7 @@ namespace MakeupSort.Runtime
             page.app = app;
             page.BackButton = UiKit.AddTopBar(page.transform, ui, ui.Skin.displayFont, 22, app.Back, out var title);
             title.text = ui.Strings.Get("vanity.title");
-            page.Coins = CoinBadge.Create(page.transform, ui, Vector2.one, new Vector2(-16f, -13f));
+            page.Coins = CoinBadge.Create(page.transform, ui, Vector2.one, new Vector2(-16f, -13f), page.OpenShop);
 
             // 顶栏以下整体居中，高度按最矮的 iPhone 能放下来定。
             var content = UiKit.AddRect(page.transform, "Content");
@@ -177,12 +180,19 @@ namespace MakeupSort.Runtime
         {
             Coins.Show(app.Save.Balance);
             scroll.StopMovement();
-            Select(app.Save.GetEquipped(Cosmetic.BoxSlot));
+            Select(resume ?? app.Save.GetEquipped(Cosmetic.BoxSlot));
+            resume = null;
             ScrollTo(Preview);
             foreach (var spot in spots)
             {
                 spot.Rest();
             }
+        }
+
+        void OpenShop()
+        {
+            resume = Preview;
+            app.OpenShop("vanity");
         }
 
         /// <summary>让这张卡片完整露出来。</summary>
@@ -292,12 +302,23 @@ namespace MakeupSort.Runtime
                 return;
             }
 
-            // 商店在里程碑 10 接上，之前余额不足只提示。
+            var price = app.Save.OwnsCosmetic(Preview) ? 0 : app.Save.Economy.Cosmetics[Preview.Id];
+            if (price > app.Save.Balance)
+            {
+                OpenShop();
+                return;
+            }
+
             if (!app.Save.TryBuyCosmetic(Preview))
             {
-                notice.text = ui.Strings.Get("tool.broke");
+                notice.text = ui.Strings.Get("common.saveFailed");
                 noticeTimer = StartCoroutine(HideNoticeLater());
                 return;
+            }
+
+            if (price > 0)
+            {
+                app.Analytics.Track(AnalyticsEvents.CoinsSpent, ("purpose", Preview.Id), ("amount", price));
             }
 
             Coins.RollTo(app.Save.Balance);

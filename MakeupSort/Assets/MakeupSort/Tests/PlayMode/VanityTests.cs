@@ -158,7 +158,7 @@ namespace MakeupSort.Runtime.Tests
         }
 
         [UnityTest]
-        public IEnumerator Vanity_WithoutEnoughCoinsOnlyShowsANotice()
+        public IEnumerator Vanity_WithoutEnoughCoinsOpensTheShopAndKeepsThePreview()
         {
             yield return Tap(app.Home.VanityButton);
             yield return Tap(app.Vanity.GetStyle("box_clear"));
@@ -168,7 +168,10 @@ namespace MakeupSort.Runtime.Tests
             app.Save.TrySpend(100);
             yield return Tap(app.Vanity.GetStyle("box_champagne"));
             yield return Tap(app.Vanity.ActionButton);
-            Assert.That(app.Vanity.Notice, Is.EqualTo("Not enough coins."));
+            Assert.That(app.Current, Is.EqualTo(app.ShopPage));
+            yield return Tap(app.ShopPage.BackButton);
+            Assert.That(app.Current, Is.EqualTo(app.Vanity));
+            Assert.That(app.Vanity.Preview.Id, Is.EqualTo("box_champagne"));
             Assert.That(app.Save.Balance, Is.EqualTo(200));
             Assert.That(app.Save.GetEquipped(Cosmetic.BoxSlot).Id, Is.EqualTo("box_classic"));
         }
